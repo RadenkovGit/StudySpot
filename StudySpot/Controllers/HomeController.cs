@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using StudySpot.Models;
 using StudySpot.Services;
@@ -23,18 +25,48 @@ public class HomeController : Controller
         return View(recentSessions);
     }
 
-    public IActionResult Status(int code)
+    // Error pages stay reachable for anonymous users and for failed POST requests.
+    [AllowAnonymous]
+    [IgnoreAntiforgeryToken]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult Status()
     {
-        if (code == StatusCodes.Status404NotFound)
+        // Opening the address directly is not an error of any request, so the page does not exist.
+        if (HttpContext.Features.Get<IStatusCodeReExecuteFeature>() == null)
         {
-            return View("NotFound");
+            return PageNotFound();
         }
 
-        return Error();
+        // The re-executed request keeps the status code of the failed one.
+        return Response.StatusCode switch
+        {
+            StatusCodes.Status404NotFound => View("NotFound"),
+            >= StatusCodes.Status500InternalServerError => ServerError(),
+            _ => View("BadRequest")
+        };
     }
 
+    [AllowAnonymous]
+    [IgnoreAntiforgeryToken]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
+    {
+        if (HttpContext.Features.Get<IExceptionHandlerFeature>() == null)
+        {
+            return PageNotFound();
+        }
+
+        return ServerError();
+    }
+
+    private ViewResult PageNotFound()
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+
+        return View("NotFound");
+    }
+
+    private ViewResult ServerError()
     {
         return View("Error", new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
