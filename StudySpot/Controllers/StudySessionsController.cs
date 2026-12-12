@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using StudySpot.Services;
 using StudySpot.ViewModels.StudySessions;
+using static StudySpot.Common.ValidationConstants;
 
 namespace StudySpot.Controllers;
 
@@ -96,10 +97,7 @@ public class StudySessionsController : Controller
             ModelState.AddModelError(nameof(model.StudyPlaceId), "Please select a valid place.");
         }
 
-        if (model.Date.HasValue && model.Date.Value > Today)
-        {
-            ModelState.AddModelError(nameof(model.Date), "The date cannot be in the future.");
-        }
+        ValidateDate(model);
 
         if (!ModelState.IsValid)
         {
@@ -116,6 +114,20 @@ public class StudySessionsController : Controller
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
+    private void ValidateDate(StudySessionFormViewModel model)
+    {
+        if (model.Date > Today)
+        {
+            ModelState.AddModelError(nameof(model.Date), "The date cannot be in the future.");
+        }
+        else if (model.Date < SessionMinDate)
+        {
+            ModelState.AddModelError(nameof(model.Date), $"The date cannot be before {FormatDate(SessionMinDate)}.");
+        }
+    }
+
+    private static string FormatDate(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
     private async Task LoadFormDataAsync(StudySessionFormViewModel model)
     {
         var places = await studySessionService.GetPlaceOptionsAsync();
@@ -123,6 +135,7 @@ public class StudySessionsController : Controller
         model.Places = places
             .Select(p => new SelectListItem(p.Name, p.Id.ToString(), p.Id == model.StudyPlaceId))
             .ToList();
-        model.MaxDate = Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        model.MinDate = FormatDate(SessionMinDate);
+        model.MaxDate = FormatDate(Today);
     }
 }

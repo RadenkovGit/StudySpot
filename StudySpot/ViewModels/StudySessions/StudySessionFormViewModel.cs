@@ -29,6 +29,8 @@ public class StudySessionFormViewModel
 
     public IEnumerable<SelectListItem> Places { get; set; } = new List<SelectListItem>();
 
-    // Latest selectable date (today) in the yyyy-MM-dd format used by the date input.
+    // Limits of the date input in its yyyy-MM-dd format.
+    public string MinDate { get; set; } = string.Empty;
+
     public string MaxDate { get; set; } = string.Empty;
 }

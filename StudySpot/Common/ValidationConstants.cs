@@ -13,4 +13,5 @@ public static class ValidationConstants
     public const int SessionMinDurationMinutes = 5;
     public const int SessionMaxDurationMinutes = 600;
     public const int SessionNotesMaxLength = 200;
+    public static readonly DateOnly SessionMinDate = new(2000, 1, 1);
 }

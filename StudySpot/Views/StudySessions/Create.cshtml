@@ -30,7 +30,8 @@ else
 
                 <div class="mb-3">
                     <label asp-for="Date" class="form-label"></label>
-                    <input asp-for="Date" type="date" max="@Model.MaxDate" class="form-control" />
+                    <input asp-for="Date" type="date" min="@Model.MinDate" max="@Model.MaxDate" class="form-control"
+                           data-msg-min="The date cannot be before @(Model.MinDate)." data-msg-max="The date cannot be in the future." />
                     <span asp-validation-for="Date" class="text-danger"></span>
                 </div>
 
