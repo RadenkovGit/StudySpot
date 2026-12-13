@@ -1,12 +1,15 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using StudySpot.Common;
 using StudySpot.Services;
 using StudySpot.ViewModels.StudySessions;
 using static StudySpot.Common.ValidationConstants;
 
 namespace StudySpot.Controllers;
 
+[Authorize]
 public class StudySessionsController : Controller
 {
     private readonly IStudySessionService studySessionService;
@@ -28,7 +31,7 @@ public class StudySessionsController : Controller
 
         if (placeId.HasValue)
         {
-            model.PlaceName = await studySessionService.GetPlaceNameAsync(placeId.Value);
+            model.PlaceName = await studySessionService.GetPlaceNameAsync(placeId.Value, UserId);
 
             if (model.PlaceName == null)
             {
@@ -36,7 +39,7 @@ public class StudySessionsController : Controller
             }
         }
 
-        model.Sessions = await studySessionService.GetHistoryAsync(placeId);
+        model.Sessions = await studySessionService.GetHistoryAsync(placeId, UserId);
 
         return View(model);
     }
@@ -44,7 +47,7 @@ public class StudySessionsController : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var session = await studySessionService.GetAsync(id);
+        var session = await studySessionService.GetAsync(id, UserId);
 
         if (session == null)
         {
@@ -59,7 +62,7 @@ public class StudySessionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
     {
-        if (!await studySessionService.DeleteAsync(id))
+        if (!await studySessionService.DeleteAsync(id, UserId))
         {
             return NotFound();
         }
@@ -73,7 +76,7 @@ public class StudySessionsController : Controller
     public async Task<IActionResult> Create(int? placeId)
     {
         // A malformed or unknown placeId is an error, not something to ignore silently.
-        if (!ModelState.IsValid || (placeId.HasValue && !await studySessionService.PlaceExistsAsync(placeId.Value)))
+        if (!ModelState.IsValid || (placeId.HasValue && !await studySessionService.PlaceExistsAsync(placeId.Value, UserId)))
         {
             return NotFound();
         }
@@ -92,12 +95,18 @@ public class StudySessionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(StudySessionFormViewModel model)
     {
-        if (model.StudyPlaceId.HasValue && !await studySessionService.PlaceExistsAsync(model.StudyPlaceId.Value))
+        if (model.StudyPlaceId.HasValue && !await studySessionService.PlaceExistsAsync(model.StudyPlaceId.Value, UserId))
         {
-            ModelState.AddModelError(nameof(model.StudyPlaceId), "Please select a valid place.");
+            AddInvalidPlaceError();
         }
 
         ValidateDate(model);
+
+        // The place can be hidden or deleted after the check above, so saving checks it again.
+        if (ModelState.IsValid && !await studySessionService.CreateAsync(model, UserId))
+        {
+            AddInvalidPlaceError();
+        }
 
         if (!ModelState.IsValid)
         {
@@ -106,13 +115,17 @@ public class StudySessionsController : Controller
             return View(model);
         }
 
-        await studySessionService.CreateAsync(model);
         TempData["SuccessMessage"] = "The study session was recorded.";
 
         return RedirectToAction("Details", "StudyPlaces", new { id = model.StudyPlaceId });
     }
 
+    private string UserId => User.GetUserId()!;
+
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+
+    private void AddInvalidPlaceError()
+        => ModelState.AddModelError(nameof(StudySessionFormViewModel.StudyPlaceId), "Please select a valid place.");
 
     private void ValidateDate(StudySessionFormViewModel model)
     {
@@ -130,7 +143,7 @@ public class StudySessionsController : Controller
 
     private async Task LoadFormDataAsync(StudySessionFormViewModel model)
     {
-        var places = await studySessionService.GetPlaceOptionsAsync();
+        var places = await studySessionService.GetPlaceOptionsAsync(UserId);
 
         model.Places = places
             .Select(p => new SelectListItem(p.Name, p.Id.ToString(), p.Id == model.StudyPlaceId))

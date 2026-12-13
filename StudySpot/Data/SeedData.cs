@@ -24,7 +24,8 @@ public static class SeedData
             Notes = "Quiet at all times. Lockers at the entrance.",
             HasWifi = true,
             HasPowerOutlets = true,
-            PlaceTypeId = 1
+            PlaceTypeId = 1,
+            IsPublic = true
         },
         new()
         {
@@ -34,7 +35,8 @@ public static class SeedData
             Notes = "Good for short sessions. Gets loud around noon.",
             HasWifi = true,
             HasPowerOutlets = false,
-            PlaceTypeId = 2
+            PlaceTypeId = 2,
+            IsPublic = true
         },
         new()
         {
@@ -44,7 +46,8 @@ public static class SeedData
             Notes = null,
             HasWifi = true,
             HasPowerOutlets = true,
-            PlaceTypeId = 3
+            PlaceTypeId = 3,
+            IsPublic = true
         },
         new()
         {
@@ -54,7 +57,8 @@ public static class SeedData
             Notes = "Best for evening sessions.",
             HasWifi = true,
             HasPowerOutlets = true,
-            PlaceTypeId = 4
+            PlaceTypeId = 4,
+            IsPublic = true
         }
     };
 }

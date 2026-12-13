@@ -13,4 +13,6 @@ public class StudyPlaceListItemViewModel
     public bool HasWifi { get; set; }
 
     public bool HasPowerOutlets { get; set; }
+
+    public bool IsPublic { get; set; }
 }

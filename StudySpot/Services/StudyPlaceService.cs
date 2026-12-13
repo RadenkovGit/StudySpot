@@ -15,9 +15,9 @@ public class StudyPlaceService : IStudyPlaceService
         this.context = context;
     }
 
-    public async Task<IReadOnlyList<StudyPlaceListItemViewModel>> GetAllAsync(string? search, int? placeTypeId)
+    public async Task<IReadOnlyList<StudyPlaceListItemViewModel>> GetAllAsync(string? search, int? placeTypeId, string? userId)
     {
-        var query = context.StudyPlaces.AsNoTracking();
+        var query = context.StudyPlaces.AsNoTracking().VisibleTo(userId);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -47,15 +47,17 @@ public class StudyPlaceService : IStudyPlaceService
                 Location = p.Location,
                 PlaceTypeName = p.PlaceType.Name,
                 HasWifi = p.HasWifi,
-                HasPowerOutlets = p.HasPowerOutlets
+                HasPowerOutlets = p.HasPowerOutlets,
+                IsPublic = p.IsPublic
             })
             .ToListAsync();
     }
 
-    public async Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id)
+    public async Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id, string? userId)
     {
         return await context.StudyPlaces
             .AsNoTracking()
+            .VisibleTo(userId)
             .Where(p => p.Id == id)
             .Select(p => new StudyPlaceDetailsViewModel
             {
@@ -66,8 +68,12 @@ public class StudyPlaceService : IStudyPlaceService
                 PlaceTypeName = p.PlaceType.Name,
                 HasWifi = p.HasWifi,
                 HasPowerOutlets = p.HasPowerOutlets,
-                SessionsCount = p.StudySessions.Count(),
-                TotalMinutes = p.StudySessions.Sum(s => s.DurationMinutes)
+                IsPublic = p.IsPublic,
+                IsOwner = p.OwnerId != null && p.OwnerId == userId,
+                SessionsCount = p.StudySessions.Count(s => s.OwnerId != null && s.OwnerId == userId),
+                TotalMinutes = p.StudySessions
+                    .Where(s => s.OwnerId != null && s.OwnerId == userId)
+                    .Sum(s => s.DurationMinutes)
             })
             .FirstOrDefaultAsync();
     }
@@ -86,8 +92,10 @@ public class StudyPlaceService : IStudyPlaceService
         return await context.PlaceTypes.AnyAsync(t => t.Id == placeTypeId);
     }
 
-    public async Task<int> CreateAsync(StudyPlaceFormViewModel model)
+    public async Task<int> CreateAsync(StudyPlaceFormViewModel model, string userId)
     {
+        ArgumentException.ThrowIfNullOrEmpty(userId);
+
         var place = new StudyPlace
         {
             Name = model.Name,
@@ -95,7 +103,9 @@ public class StudyPlaceService : IStudyPlaceService
             Notes = model.Notes,
             HasWifi = model.HasWifi,
             HasPowerOutlets = model.HasPowerOutlets,
-            PlaceTypeId = model.PlaceTypeId!.Value
+            PlaceTypeId = model.PlaceTypeId!.Value,
+            IsPublic = model.IsPublic,
+            OwnerId = userId
         };
 
         context.StudyPlaces.Add(place);
@@ -104,15 +114,16 @@ public class StudyPlaceService : IStudyPlaceService
         return place.Id;
     }
 
-    public async Task<bool> ExistsAsync(int id)
+    public async Task<bool> IsOwnerAsync(int id, string userId)
     {
-        return await context.StudyPlaces.AnyAsync(p => p.Id == id);
+        return await context.StudyPlaces.OwnedBy(userId).AnyAsync(p => p.Id == id);
     }
 
-    public async Task<StudyPlaceEditViewModel?> GetForEditAsync(int id)
+    public async Task<StudyPlaceEditViewModel?> GetForEditAsync(int id, string userId)
     {
         return await context.StudyPlaces
             .AsNoTracking()
+            .OwnedBy(userId)
             .Where(p => p.Id == id)
             .Select(p => new StudyPlaceEditViewModel
             {
@@ -122,36 +133,53 @@ public class StudyPlaceService : IStudyPlaceService
                 Notes = p.Notes,
                 HasWifi = p.HasWifi,
                 HasPowerOutlets = p.HasPowerOutlets,
-                PlaceTypeId = p.PlaceTypeId
+                PlaceTypeId = p.PlaceTypeId,
+                IsPublic = p.IsPublic
             })
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> UpdateAsync(StudyPlaceEditViewModel model)
+    public async Task<StudyPlaceChangeResult> UpdateAsync(StudyPlaceEditViewModel model, string userId)
     {
-        var place = await context.StudyPlaces.FindAsync(model.Id);
+        await using var transaction = await context.Database.BeginTransactionAsync();
 
-        if (place == null)
+        // The update comes first because it locks the place: no session can be recorded there until the end.
+        var updatedRows = await context.StudyPlaces
+            .OwnedBy(userId)
+            .Where(p => p.Id == model.Id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(p => p.Name, model.Name)
+                .SetProperty(p => p.Location, model.Location)
+                .SetProperty(p => p.Notes, model.Notes)
+                .SetProperty(p => p.HasWifi, model.HasWifi)
+                .SetProperty(p => p.HasPowerOutlets, model.HasPowerOutlets)
+                .SetProperty(p => p.PlaceTypeId, model.PlaceTypeId!.Value)
+                .SetProperty(p => p.IsPublic, model.IsPublic));
+
+        if (updatedRows == 0)
         {
-            return false;
+            return StudyPlaceChangeResult.NotFound;
         }
 
-        place.Name = model.Name;
-        place.Location = model.Location;
-        place.Notes = model.Notes;
-        place.HasWifi = model.HasWifi;
-        place.HasPowerOutlets = model.HasPowerOutlets;
-        place.PlaceTypeId = model.PlaceTypeId!.Value;
+        var hidesPlaceFromOthers = !model.IsPublic && await context.StudySessions
+            .AnyAsync(s => s.StudyPlaceId == model.Id && s.OwnerId != null && s.OwnerId != userId);
 
-        await context.SaveChangesAsync();
+        if (hidesPlaceFromOthers)
+        {
+            // Leaving without a commit rolls the update back.
+            return StudyPlaceChangeResult.UsedByOthers;
+        }
 
-        return true;
+        await transaction.CommitAsync();
+
+        return StudyPlaceChangeResult.Success;
     }
 
-    public async Task<StudyPlaceDeleteViewModel?> GetForDeleteAsync(int id)
+    public async Task<StudyPlaceDeleteViewModel?> GetForDeleteAsync(int id, string userId)
     {
         return await context.StudyPlaces
             .AsNoTracking()
+            .OwnedBy(userId)
             .Where(p => p.Id == id)
             .Select(p => new StudyPlaceDeleteViewModel
             {
@@ -159,18 +187,36 @@ public class StudyPlaceService : IStudyPlaceService
                 Name = p.Name,
                 Location = p.Location,
                 PlaceTypeName = p.PlaceType.Name,
-                SessionsCount = p.StudySessions.Count
+                SessionsCount = p.StudySessions.Count(s => s.OwnerId == userId),
+                IsUsedByOthers = p.StudySessions.Any(s => s.OwnerId != userId)
             })
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<StudyPlaceChangeResult> DeleteAsync(int id, string userId)
     {
-        // The sessions of the place are removed by the ON DELETE CASCADE foreign key.
-        var deletedRows = await context.StudyPlaces
-            .Where(p => p.Id == id)
-            .ExecuteDeleteAsync();
+        var place = context.StudyPlaces.OwnedBy(userId).Where(p => p.Id == id);
 
-        return deletedRows > 0;
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        // An update without a real change locks the place: no session can be recorded there until the end.
+        var lockedRows = await place.ExecuteUpdateAsync(setters => setters.SetProperty(p => p.IsPublic, p => p.IsPublic));
+
+        if (lockedRows == 0)
+        {
+            return StudyPlaceChangeResult.NotFound;
+        }
+
+        // Sessions without an owner count as someone else's too.
+        if (await context.StudySessions.AnyAsync(s => s.StudyPlaceId == id && s.OwnerId != userId))
+        {
+            return StudyPlaceChangeResult.UsedByOthers;
+        }
+
+        await context.StudySessions.OwnedBy(userId).Where(s => s.StudyPlaceId == id).ExecuteDeleteAsync();
+        await place.ExecuteDeleteAsync();
+        await transaction.CommitAsync();
+
+        return StudyPlaceChangeResult.Success;
     }
 }

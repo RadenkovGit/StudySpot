@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -12,6 +13,8 @@ namespace StudySpot.Tests.Controllers;
 [Category("Unit")]
 public class StudySessionsControllerTests
 {
+    private const string UserId = "user-a";
+
     private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Today);
 
     private StubStudySessionService service = null!;
@@ -21,8 +24,14 @@ public class StudySessionsControllerTests
     public void SetUp()
     {
         service = new StubStudySessionService();
+
+        var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, UserId) }, "Test");
         controller = new StudySessionsController(service)
         {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+            },
             TempData = new TempDataDictionary(new DefaultHttpContext(), new EmptyTempDataProvider())
         };
     }
@@ -49,6 +58,7 @@ public class StudySessionsControllerTests
             Assert.That(redirect.ControllerName, Is.EqualTo("StudyPlaces"));
             Assert.That(redirect.ActionName, Is.EqualTo("Details"));
             Assert.That(service.Created.Select(m => m.Date), Is.EqualTo(new DateOnly?[] { date }));
+            Assert.That(service.CreatedFor, Is.EqualTo(UserId));
             Assert.That(controller.TempData["SuccessMessage"], Is.Not.Null);
         }
     }
@@ -96,6 +106,21 @@ public class StudySessionsControllerTests
             Assert.That(result, Is.TypeOf<ViewResult>());
             Assert.That(Errors(nameof(StudySessionFormViewModel.StudyPlaceId)), Is.Not.Empty);
             Assert.That(service.Created, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Create_WhenThePlaceDisappearsWhileSaving_ShowsTheFormAgain()
+    {
+        service.PlaceDisappears = true;
+
+        var result = await controller.Create(Form(Today));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.TypeOf<ViewResult>());
+            Assert.That(Errors(nameof(StudySessionFormViewModel.StudyPlaceId)), Is.Not.Empty);
+            Assert.That(controller.TempData["SuccessMessage"], Is.Null);
         }
     }
 

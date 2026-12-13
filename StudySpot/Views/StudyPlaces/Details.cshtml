@@ -5,7 +5,10 @@
 }
 
 <h1 class="mb-1 text-break">@Model.Name</h1>
-<p class="text-muted">@Model.PlaceTypeName</p>
+<p class="text-muted">
+    @Model.PlaceTypeName
+    <partial name="_VisibilityBadge" model="Model.IsPublic" />
+</p>
 
 <dl class="row">
     <dt class="col-sm-3">Location</dt>
@@ -17,20 +20,29 @@
     <dt class="col-sm-3">Power outlets</dt>
     <dd class="col-sm-9">@(Model.HasPowerOutlets ? "Yes" : "No")</dd>
 
-    <dt class="col-sm-3">Study sessions</dt>
-    <dd class="col-sm-9">@Model.SessionsCount</dd>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <dt class="col-sm-3">Your study sessions</dt>
+        <dd class="col-sm-9">@Model.SessionsCount</dd>
 
-    <dt class="col-sm-3">Total study time</dt>
-    <dd class="col-sm-9">@Model.TotalMinutes min</dd>
+        <dt class="col-sm-3">Your total study time</dt>
+        <dd class="col-sm-9">@Model.TotalMinutes min</dd>
+    }
 
     <dt class="col-sm-3">Notes</dt>
     <dd class="col-sm-9 text-break">@(string.IsNullOrWhiteSpace(Model.Notes) ? "No notes." : Model.Notes)</dd>
 </dl>
 
 <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-success" asp-controller="StudySessions" asp-action="Create" asp-route-placeId="@Model.Id">Record session</a>
-    <a class="btn btn-outline-success" asp-controller="StudySessions" asp-action="Index" asp-route-placeId="@Model.Id">Session history</a>
-    <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-    <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="btn btn-success" asp-controller="StudySessions" asp-action="Create" asp-route-placeId="@Model.Id">Record session</a>
+        <a class="btn btn-outline-success" asp-controller="StudySessions" asp-action="Index" asp-route-placeId="@Model.Id">Session history</a>
+    }
+    @if (Model.IsOwner)
+    {
+        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+        <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+    }
     <a class="btn btn-outline-secondary" asp-action="Index">Back to places</a>
 </div>

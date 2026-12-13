@@ -31,7 +31,16 @@
     <label asp-for="HasWifi" class="form-check-label"></label>
 </div>
 
-<div class="form-check mb-3">
+<div class="form-check mb-2">
     <input asp-for="HasPowerOutlets" class="form-check-input" />
     <label asp-for="HasPowerOutlets" class="form-check-label"></label>
+</div>
+
+<div class="form-check mb-3">
+    <input asp-for="IsPublic" class="form-check-input" aria-describedby="visibility-help" />
+    <label asp-for="IsPublic" class="form-check-label"></label>
+    <div id="visibility-help" class="form-text">
+        Everyone can see a public place and its notes. A private place is visible only to you.
+    </div>
+    <span asp-validation-for="IsPublic" class="text-danger"></span>
 </div>

@@ -12,6 +12,9 @@ public sealed class TestDatabase : IDisposable
     public const int LibraryTypeId = 1;
     public const int CafeTypeId = 2;
 
+    public const string UserA = "user-a";
+    public const string UserB = "user-b";
+
     private readonly SqliteConnection connection;
     private readonly DbContextOptions<StudySpotDbContext> options;
 
@@ -29,6 +32,11 @@ public sealed class TestDatabase : IDisposable
 
         // The seeded place types stay as reference data. Each test adds the places it needs.
         context.StudyPlaces.ExecuteDelete();
+
+        context.Users.AddRange(
+            new ApplicationUser { Id = UserA, UserName = UserA },
+            new ApplicationUser { Id = UserB, UserName = UserB });
+        context.SaveChanges();
     }
 
     public StudySpotDbContext CreateContext() => new(options);
@@ -40,7 +48,9 @@ public sealed class TestDatabase : IDisposable
         string? notes = null,
         bool hasWifi = false,
         bool hasPowerOutlets = false,
-        int id = 0)
+        int id = 0,
+        string? ownerId = UserA,
+        bool isPublic = false)
     {
         var place = new StudyPlace
         {
@@ -50,7 +60,9 @@ public sealed class TestDatabase : IDisposable
             PlaceTypeId = placeTypeId,
             Notes = notes,
             HasWifi = hasWifi,
-            HasPowerOutlets = hasPowerOutlets
+            HasPowerOutlets = hasPowerOutlets,
+            OwnerId = ownerId,
+            IsPublic = isPublic
         };
 
         using var context = CreateContext();
@@ -65,7 +77,8 @@ public sealed class TestDatabase : IDisposable
         DateOnly date,
         int durationMinutes = 60,
         string? notes = null,
-        int id = 0)
+        int id = 0,
+        string? ownerId = UserA)
     {
         var session = new StudySession
         {
@@ -73,7 +86,8 @@ public sealed class TestDatabase : IDisposable
             StudyPlaceId = placeId,
             Date = date,
             DurationMinutes = durationMinutes,
-            Notes = notes
+            Notes = notes,
+            OwnerId = ownerId
         };
 
         using var context = CreateContext();

@@ -2,25 +2,26 @@ using StudySpot.ViewModels.StudyPlaces;
 
 namespace StudySpot.Services;
 
+// A null userId stands for an anonymous visitor, who can only see public places.
 public interface IStudyPlaceService
 {
-    Task<IReadOnlyList<StudyPlaceListItemViewModel>> GetAllAsync(string? search, int? placeTypeId);
+    Task<IReadOnlyList<StudyPlaceListItemViewModel>> GetAllAsync(string? search, int? placeTypeId, string? userId);
 
-    Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id);
+    Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id, string? userId);
 
     Task<IReadOnlyList<PlaceTypeOptionViewModel>> GetPlaceTypesAsync();
 
     Task<bool> PlaceTypeExistsAsync(int placeTypeId);
 
-    Task<int> CreateAsync(StudyPlaceFormViewModel model);
+    Task<int> CreateAsync(StudyPlaceFormViewModel model, string userId);
 
-    Task<bool> ExistsAsync(int id);
+    Task<bool> IsOwnerAsync(int id, string userId);
 
-    Task<StudyPlaceEditViewModel?> GetForEditAsync(int id);
+    Task<StudyPlaceEditViewModel?> GetForEditAsync(int id, string userId);
 
-    Task<bool> UpdateAsync(StudyPlaceEditViewModel model);
+    Task<StudyPlaceChangeResult> UpdateAsync(StudyPlaceEditViewModel model, string userId);
 
-    Task<StudyPlaceDeleteViewModel?> GetForDeleteAsync(int id);
+    Task<StudyPlaceDeleteViewModel?> GetForDeleteAsync(int id, string userId);
 
-    Task<bool> DeleteAsync(int id);
+    Task<StudyPlaceChangeResult> DeleteAsync(int id, string userId);
 }

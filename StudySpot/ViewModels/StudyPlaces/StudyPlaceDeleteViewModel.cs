@@ -11,4 +11,6 @@ public class StudyPlaceDeleteViewModel
     public string PlaceTypeName { get; set; } = string.Empty;
 
     public int SessionsCount { get; set; }
+
+    public bool IsUsedByOthers { get; set; }
 }

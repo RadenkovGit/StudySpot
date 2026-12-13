@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
@@ -14,26 +15,38 @@ public class StudySessionService : IStudySessionService
         this.context = context;
     }
 
-    public async Task<IReadOnlyList<PlaceOptionViewModel>> GetPlaceOptionsAsync()
+    public async Task<IReadOnlyList<PlaceOptionViewModel>> GetPlaceOptionsAsync(string userId)
     {
         return await context.StudyPlaces
             .AsNoTracking()
+            .VisibleTo(userId)
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id)
             .Select(p => new PlaceOptionViewModel { Id = p.Id, Name = p.Name })
             .ToListAsync();
     }
 
-    public async Task<bool> PlaceExistsAsync(int placeId)
+    public async Task<bool> PlaceExistsAsync(int placeId, string userId)
     {
-        return await context.StudyPlaces.AnyAsync(p => p.Id == placeId);
+        return await context.StudyPlaces.VisibleTo(userId).AnyAsync(p => p.Id == placeId);
     }
 
-    public async Task CreateAsync(StudySessionFormViewModel model)
+    public async Task<bool> CreateAsync(StudySessionFormViewModel model, string userId)
     {
+        ArgumentException.ThrowIfNullOrEmpty(userId);
+
+        // Repeatable read keeps the place from being hidden or deleted between the check and the insert.
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+
+        if (!await PlaceExistsAsync(model.StudyPlaceId!.Value, userId))
+        {
+            return false;
+        }
+
         var session = new StudySession
         {
-            StudyPlaceId = model.StudyPlaceId!.Value,
+            StudyPlaceId = model.StudyPlaceId.Value,
+            OwnerId = userId,
             Date = model.Date!.Value,
             DurationMinutes = model.DurationMinutes!.Value,
             Notes = model.Notes
@@ -41,20 +54,24 @@ public class StudySessionService : IStudySessionService
 
         context.StudySessions.Add(session);
         await context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return true;
     }
 
-    public async Task<string?> GetPlaceNameAsync(int placeId)
+    public async Task<string?> GetPlaceNameAsync(int placeId, string userId)
     {
         return await context.StudyPlaces
             .AsNoTracking()
+            .VisibleTo(userId)
             .Where(p => p.Id == placeId)
             .Select(p => p.Name)
             .FirstOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId)
+    public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId)
     {
-        var query = context.StudySessions.AsNoTracking();
+        var query = context.StudySessions.AsNoTracking().OwnedBy(userId);
 
         if (placeId.HasValue)
         {
@@ -76,10 +93,11 @@ public class StudySessionService : IStudySessionService
             .ToListAsync();
     }
 
-    public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count)
+    public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId)
     {
         return await context.StudySessions
             .AsNoTracking()
+            .OwnedBy(userId)
             .OrderByDescending(s => s.Date)
             .ThenByDescending(s => s.Id)
             .Take(count)
@@ -95,10 +113,11 @@ public class StudySessionService : IStudySessionService
             .ToListAsync();
     }
 
-    public async Task<StudySessionListItemViewModel?> GetAsync(int id)
+    public async Task<StudySessionListItemViewModel?> GetAsync(int id, string userId)
     {
         return await context.StudySessions
             .AsNoTracking()
+            .OwnedBy(userId)
             .Where(s => s.Id == id)
             .Select(s => new StudySessionListItemViewModel
             {
@@ -112,9 +131,10 @@ public class StudySessionService : IStudySessionService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id, string userId)
     {
         var deletedRows = await context.StudySessions
+            .OwnedBy(userId)
             .Where(s => s.Id == id)
             .ExecuteDeleteAsync();
 

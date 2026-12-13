@@ -2,21 +2,23 @@ using StudySpot.ViewModels.StudySessions;
 
 namespace StudySpot.Services;
 
+// Sessions are always personal. Places are the ones the user can see: public ones and their own.
 public interface IStudySessionService
 {
-    Task<IReadOnlyList<PlaceOptionViewModel>> GetPlaceOptionsAsync();
+    Task<IReadOnlyList<PlaceOptionViewModel>> GetPlaceOptionsAsync(string userId);
 
-    Task<bool> PlaceExistsAsync(int placeId);
+    Task<bool> PlaceExistsAsync(int placeId, string userId);
 
-    Task CreateAsync(StudySessionFormViewModel model);
+    // Returns false when the user cannot see the place (any more).
+    Task<bool> CreateAsync(StudySessionFormViewModel model, string userId);
 
-    Task<string?> GetPlaceNameAsync(int placeId);
+    Task<string?> GetPlaceNameAsync(int placeId, string userId);
 
-    Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId);
+    Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId);
 
-    Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count);
+    Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId);
 
-    Task<StudySessionListItemViewModel?> GetAsync(int id);
+    Task<StudySessionListItemViewModel?> GetAsync(int id, string userId);
 
-    Task<bool> DeleteAsync(int id);
+    Task<bool> DeleteAsync(int id, string userId);
 }

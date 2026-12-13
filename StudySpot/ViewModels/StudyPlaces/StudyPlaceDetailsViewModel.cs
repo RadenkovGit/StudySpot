@@ -16,6 +16,11 @@ public class StudyPlaceDetailsViewModel
 
     public bool HasPowerOutlets { get; set; }
 
+    public bool IsPublic { get; set; }
+
+    public bool IsOwner { get; set; }
+
+    // Only the sessions of the current user.
     public int SessionsCount { get; set; }
 
     public int TotalMinutes { get; set; }

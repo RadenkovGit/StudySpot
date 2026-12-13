@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using StudySpot.Common;
 using StudySpot.Services;
 using StudySpot.ViewModels.StudyPlaces;
 
 namespace StudySpot.Controllers;
 
+[Authorize]
 public class StudyPlacesController : Controller
 {
     private readonly IStudyPlaceService studyPlaceService;
@@ -14,6 +17,7 @@ public class StudyPlacesController : Controller
         this.studyPlaceService = studyPlaceService;
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Index(string? search, int? typeId)
     {
         // A malformed or unknown type id is an error, not something to ignore silently.
@@ -38,15 +42,16 @@ public class StudyPlacesController : Controller
             PlaceTypes = placeTypes
                 .Select(t => new SelectListItem(t.Name, t.Id.ToString(), t.Id == typeId))
                 .ToList(),
-            Places = await studyPlaceService.GetAllAsync(search, typeId)
+            Places = await studyPlaceService.GetAllAsync(search, typeId, User.GetUserId())
         };
 
         return View(model);
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
-        var place = await studyPlaceService.GetDetailsAsync(id);
+        var place = await studyPlaceService.GetDetailsAsync(id, User.GetUserId());
 
         if (place == null)
         {
@@ -78,7 +83,7 @@ public class StudyPlacesController : Controller
             return View(model);
         }
 
-        var id = await studyPlaceService.CreateAsync(model);
+        var id = await studyPlaceService.CreateAsync(model, UserId);
         TempData["SuccessMessage"] = "The study place was added.";
 
         return RedirectToAction(nameof(Details), new { id });
@@ -87,7 +92,7 @@ public class StudyPlacesController : Controller
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
-        var model = await studyPlaceService.GetForEditAsync(id);
+        var model = await studyPlaceService.GetForEditAsync(id, UserId);
 
         if (model == null)
         {
@@ -103,7 +108,7 @@ public class StudyPlacesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit([FromRoute] int id, StudyPlaceEditViewModel model)
     {
-        if (!await studyPlaceService.ExistsAsync(id))
+        if (!await studyPlaceService.IsOwnerAsync(id, UserId))
         {
             return NotFound();
         }
@@ -119,9 +124,21 @@ public class StudyPlacesController : Controller
             return View(model);
         }
 
-        if (!await studyPlaceService.UpdateAsync(model))
+        var result = await studyPlaceService.UpdateAsync(model, UserId);
+
+        if (result == StudyPlaceChangeResult.NotFound)
         {
             return NotFound();
+        }
+
+        if (result == StudyPlaceChangeResult.UsedByOthers)
+        {
+            ModelState.AddModelError(
+                nameof(model.IsPublic),
+                "This place has to stay public because other users have recorded study sessions here.");
+            await LoadPlaceTypesAsync(model);
+
+            return View(model);
         }
 
         TempData["SuccessMessage"] = "The study place was updated.";
@@ -132,7 +149,7 @@ public class StudyPlacesController : Controller
     [HttpGet]
     public async Task<IActionResult> Delete(int id)
     {
-        var model = await studyPlaceService.GetForDeleteAsync(id);
+        var model = await studyPlaceService.GetForDeleteAsync(id, UserId);
 
         if (model == null)
         {
@@ -147,15 +164,26 @@ public class StudyPlacesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
     {
-        if (!await studyPlaceService.DeleteAsync(id))
+        var result = await studyPlaceService.DeleteAsync(id, UserId);
+
+        if (result == StudyPlaceChangeResult.NotFound)
         {
             return NotFound();
+        }
+
+        if (result == StudyPlaceChangeResult.UsedByOthers)
+        {
+            // The confirmation page explains why the place cannot be deleted.
+            return await Delete(id);
         }
 
         TempData["SuccessMessage"] = "The study place was deleted.";
 
         return RedirectToAction(nameof(Index));
     }
+
+    // Only for the actions that require a signed-in user.
+    private string UserId => User.GetUserId()!;
 
     private async Task ValidatePlaceTypeAsync(StudyPlaceFormViewModel model)
     {

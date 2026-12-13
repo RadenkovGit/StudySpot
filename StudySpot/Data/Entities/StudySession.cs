@@ -11,6 +11,11 @@ public class StudySession
 
     public StudyPlace StudyPlace { get; set; } = null!;
 
+    // Null only for records from before user accounts existed.
+    public string? OwnerId { get; set; }
+
+    public ApplicationUser? Owner { get; set; }
+
     public DateOnly Date { get; set; }
 
     public int DurationMinutes { get; set; }

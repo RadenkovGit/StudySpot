@@ -4,6 +4,7 @@ using StudySpot.Services;
 using StudySpot.Tests.Infrastructure;
 using StudySpot.ViewModels.StudySessions;
 using static StudySpot.Common.ValidationConstants;
+using static StudySpot.Tests.Infrastructure.TestDatabase;
 
 namespace StudySpot.Tests.Services;
 
@@ -41,7 +42,7 @@ public class StudySessionServiceTests
         database.AddPlace("Atrium", id: 30);
         database.AddPlace("Atrium", id: 20);
 
-        var options = await service.GetPlaceOptionsAsync();
+        var options = await service.GetPlaceOptionsAsync(UserA);
 
         using (Assert.EnterMultipleScope())
         {
@@ -53,7 +54,7 @@ public class StudySessionServiceTests
     [Test]
     public async Task GetPlaceOptionsAsync_WhenThereAreNoPlaces_ReturnsEmptyList()
     {
-        var options = await service.GetPlaceOptionsAsync();
+        var options = await service.GetPlaceOptionsAsync(UserA);
 
         Assert.That(options, Is.Empty);
     }
@@ -65,8 +66,8 @@ public class StudySessionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(await service.PlaceExistsAsync(place.Id), Is.True);
-            Assert.That(await service.PlaceExistsAsync(place.Id + 1), Is.False);
+            Assert.That(await service.PlaceExistsAsync(place.Id, UserA), Is.True);
+            Assert.That(await service.PlaceExistsAsync(place.Id + 1, UserA), Is.False);
         }
     }
 
@@ -77,8 +78,8 @@ public class StudySessionServiceTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(await service.GetPlaceNameAsync(place.Id), Is.EqualTo("Atrium"));
-            Assert.That(await service.GetPlaceNameAsync(place.Id + 1), Is.Null);
+            Assert.That(await service.GetPlaceNameAsync(place.Id, UserA), Is.EqualTo("Atrium"));
+            Assert.That(await service.GetPlaceNameAsync(place.Id + 1, UserA), Is.Null);
         }
     }
 
@@ -95,7 +96,7 @@ public class StudySessionServiceTests
             Notes = notes
         };
 
-        await service.CreateAsync(model);
+        await service.CreateAsync(model, UserA);
 
         await using var verification = database.CreateContext();
         var saved = await verification.StudySessions.SingleAsync();
@@ -109,14 +110,18 @@ public class StudySessionServiceTests
     }
 
     [Test]
-    public async Task CreateAsync_ForMissingPlace_IsRejectedByTheDatabase()
+    public async Task CreateAsync_ForMissingPlace_ReturnsFalseAndSavesNothing()
     {
         var model = new StudySessionFormViewModel { StudyPlaceId = 999, Date = Tuesday, DurationMinutes = 60 };
 
-        Assert.That(async () => await service.CreateAsync(model), Throws.TypeOf<DbUpdateException>());
+        var created = await service.CreateAsync(model, UserA);
 
         await using var verification = database.CreateContext();
-        Assert.That(await verification.StudySessions.AnyAsync(), Is.False);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(created, Is.False);
+            Assert.That(await verification.StudySessions.AnyAsync(), Is.False);
+        }
     }
 
     [TestCase(SessionMinDurationMinutes)]
@@ -126,7 +131,7 @@ public class StudySessionServiceTests
         var place = database.AddPlace("Atrium");
         var model = new StudySessionFormViewModel { StudyPlaceId = place.Id, Date = Tuesday, DurationMinutes = minutes };
 
-        await service.CreateAsync(model);
+        await service.CreateAsync(model, UserA);
 
         await using var verification = database.CreateContext();
         Assert.That((await verification.StudySessions.SingleAsync()).DurationMinutes, Is.EqualTo(minutes));
@@ -139,7 +144,7 @@ public class StudySessionServiceTests
         var place = database.AddPlace("Atrium");
         var model = new StudySessionFormViewModel { StudyPlaceId = place.Id, Date = Tuesday, DurationMinutes = minutes };
 
-        Assert.That(async () => await service.CreateAsync(model), Throws.TypeOf<DbUpdateException>());
+        Assert.That(async () => await service.CreateAsync(model, UserA), Throws.TypeOf<DbUpdateException>());
     }
 
     [Test]
@@ -151,7 +156,7 @@ public class StudySessionServiceTests
         var newest = database.AddSession(beanBar.Id, Wednesday);
         var middle = database.AddSession(atrium.Id, Tuesday);
 
-        var history = await service.GetHistoryAsync(null);
+        var history = await service.GetHistoryAsync(null, UserA);
 
         using (Assert.EnterMultipleScope())
         {
@@ -168,7 +173,7 @@ public class StudySessionServiceTests
         database.AddSession(place.Id, Tuesday, id: 30);
         database.AddSession(place.Id, Tuesday, id: 10);
 
-        var history = await service.GetHistoryAsync(null);
+        var history = await service.GetHistoryAsync(null, UserA);
 
         Assert.That(history.Select(s => s.Id), Is.EqualTo(new[] { 30, 20, 10 }));
     }
@@ -182,7 +187,7 @@ public class StudySessionServiceTests
         database.AddSession(beanBar.Id, Tuesday);
         var newer = database.AddSession(atrium.Id, Wednesday);
 
-        var history = await service.GetHistoryAsync(atrium.Id);
+        var history = await service.GetHistoryAsync(atrium.Id, UserA);
 
         Assert.That(history.Select(s => s.Id), Is.EqualTo(new[] { newer.Id, older.Id }));
     }
@@ -194,7 +199,7 @@ public class StudySessionServiceTests
         var beanBar = database.AddPlace("Bean Bar");
         database.AddSession(beanBar.Id, Monday);
 
-        var history = await service.GetHistoryAsync(atrium.Id);
+        var history = await service.GetHistoryAsync(atrium.Id, UserA);
 
         Assert.That(history, Is.Empty);
     }
@@ -208,7 +213,7 @@ public class StudySessionServiceTests
         database.AddSession(place.Id, Tuesday, id: 3);
         database.AddSession(place.Id, Tuesday, id: 4);
 
-        var recent = await service.GetRecentAsync(2);
+        var recent = await service.GetRecentAsync(2, UserA);
 
         // Of the two sessions on Tuesday only the one with the higher id still fits.
         Assert.That(recent.Select(s => s.Id), Is.EqualTo(new[] { 2, 4 }));
@@ -221,7 +226,7 @@ public class StudySessionServiceTests
         database.AddSession(place.Id, Monday, id: 1);
         database.AddSession(place.Id, Tuesday, id: 2);
 
-        var recent = await service.GetRecentAsync(5);
+        var recent = await service.GetRecentAsync(5, UserA);
 
         Assert.That(recent.Select(s => s.Id), Is.EqualTo(new[] { 2, 1 }));
     }
@@ -229,7 +234,7 @@ public class StudySessionServiceTests
     [Test]
     public async Task GetRecentAsync_WhenThereAreNoSessions_ReturnsEmptyList()
     {
-        var recent = await service.GetRecentAsync(5);
+        var recent = await service.GetRecentAsync(5, UserA);
 
         Assert.That(recent, Is.Empty);
     }
@@ -240,7 +245,7 @@ public class StudySessionServiceTests
         var place = database.AddPlace("Atrium");
         var stored = database.AddSession(place.Id, Tuesday, 75, "Chapter 4");
 
-        var session = await service.GetAsync(stored.Id);
+        var session = await service.GetAsync(stored.Id, UserA);
 
         Assert.That(session, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -257,7 +262,7 @@ public class StudySessionServiceTests
     [Test]
     public async Task GetAsync_ForMissingSession_ReturnsNull()
     {
-        var session = await service.GetAsync(999);
+        var session = await service.GetAsync(999, UserA);
 
         Assert.That(session, Is.Null);
     }
@@ -269,7 +274,7 @@ public class StudySessionServiceTests
         var session = database.AddSession(place.Id, Monday);
         var otherSession = database.AddSession(place.Id, Tuesday);
 
-        var deleted = await service.DeleteAsync(session.Id);
+        var deleted = await service.DeleteAsync(session.Id, UserA);
 
         await using var verification = database.CreateContext();
         using (Assert.EnterMultipleScope())
@@ -286,7 +291,7 @@ public class StudySessionServiceTests
         var place = database.AddPlace("Atrium");
         database.AddSession(place.Id, Monday);
 
-        var deleted = await service.DeleteAsync(999);
+        var deleted = await service.DeleteAsync(999, UserA);
 
         await using var verification = database.CreateContext();
         using (Assert.EnterMultipleScope())

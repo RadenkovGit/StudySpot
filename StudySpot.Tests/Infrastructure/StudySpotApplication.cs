@@ -1,13 +1,20 @@
+using System.Net;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using StudySpot.Data;
+using StudySpot.Data.Entities;
 
 namespace StudySpot.Tests.Infrastructure;
 
@@ -15,6 +22,28 @@ namespace StudySpot.Tests.Infrastructure;
 public sealed class StudySpotApplication : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection connection = new("Data Source=:memory:;Foreign Keys=True");
+
+    private static readonly Uri BaseAddress = new("https://localhost");
+
+    public HttpClient CreateAnonymousClient() => CreateDefaultClient(BaseAddress, new CookieContainerHandler());
+
+    // There is no login page yet, so the test issues the same cookie that a real sign-in would.
+    public async Task<HttpClient> CreateClientForAsync(string userName)
+    {
+        using var scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var signIn = scope.ServiceProvider.GetRequiredService<SignInManager<ApplicationUser>>();
+        var options = scope.ServiceProvider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(IdentityConstants.ApplicationScheme);
+
+        var principal = await signIn.CreateUserPrincipalAsync((await users.FindByNameAsync(userName))!);
+        var ticket = new AuthenticationTicket(principal, IdentityConstants.ApplicationScheme);
+
+        var cookies = new CookieContainer();
+        cookies.Add(BaseAddress, new Cookie(options.Cookie.Name!, options.TicketDataFormat.Protect(ticket)));
+
+        return CreateDefaultClient(BaseAddress, new CookieContainerHandler(cookies));
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

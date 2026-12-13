@@ -26,5 +26,12 @@ public class StudyPlace
 
     public PlaceType PlaceType { get; set; } = null!;
 
+    public bool IsPublic { get; set; }
+
+    // Null only for the sample places and for records from before user accounts existed.
+    public string? OwnerId { get; set; }
+
+    public ApplicationUser? Owner { get; set; }
+
     public ICollection<StudySession> StudySessions { get; set; } = new List<StudySession>();
 }

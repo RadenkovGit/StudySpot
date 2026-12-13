@@ -40,6 +40,9 @@ public class StudyPlaceFormViewModel
     [Display(Name = "Power outlets available")]
     public bool HasPowerOutlets { get; set; }
 
+    [Display(Name = "Public place")]
+    public bool IsPublic { get; set; }
+
     [Required(ErrorMessage = "Please select a place type.")]
     [Display(Name = "Place type")]
     public int? PlaceTypeId { get; set; }

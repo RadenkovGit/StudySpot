@@ -40,7 +40,7 @@ public class StudyPlaceServiceTests
         database.AddPlace("Atrium", id: 30);
         database.AddPlace("Atrium", id: 20);
 
-        var places = await service.GetAllAsync(null, null);
+        var places = await service.GetAllAsync(null, null, UserA);
 
         Assert.That(places.Select(p => p.Id), Is.EqualTo(new[] { 20, 30, 10 }));
     }
@@ -50,7 +50,7 @@ public class StudyPlaceServiceTests
     {
         database.AddPlace("Bean Bar", "Park Lane 3", CafeTypeId, hasWifi: true);
 
-        var place = (await service.GetAllAsync(null, null)).Single();
+        var place = (await service.GetAllAsync(null, null, UserA)).Single();
 
         using (Assert.EnterMultipleScope())
         {
@@ -65,7 +65,7 @@ public class StudyPlaceServiceTests
     [Test]
     public async Task GetAllAsync_WhenThereAreNoPlaces_ReturnsEmptyList()
     {
-        var places = await service.GetAllAsync(null, null);
+        var places = await service.GetAllAsync(null, null, UserA);
 
         Assert.That(places, Is.Empty);
     }
@@ -77,7 +77,7 @@ public class StudyPlaceServiceTests
         database.AddPlace("City Reading Room");
         database.AddPlace("Corner Cafe");
 
-        var places = await service.GetAllAsync(search, null);
+        var places = await service.GetAllAsync(search, null, UserA);
 
         Assert.That(places.Select(p => p.Name), Is.EqualTo(new[] { "City Reading Room" }));
     }
@@ -88,7 +88,7 @@ public class StudyPlaceServiceTests
         database.AddPlace("Study Hall", "North Campus, floor 2");
         database.AddPlace("Corner Cafe", "Park Lane 3");
 
-        var places = await service.GetAllAsync("Campus", null);
+        var places = await service.GetAllAsync("Campus", null, UserA);
 
         Assert.That(places.Select(p => p.Name), Is.EqualTo(new[] { "Study Hall" }));
     }
@@ -98,7 +98,7 @@ public class StudyPlaceServiceTests
     {
         database.AddPlace("Corner Cafe");
 
-        var places = await service.GetAllAsync("Museum", null);
+        var places = await service.GetAllAsync("Museum", null, UserA);
 
         Assert.That(places, Is.Empty);
     }
@@ -111,7 +111,7 @@ public class StudyPlaceServiceTests
         database.AddPlace("Atrium");
         database.AddPlace("Corner Cafe");
 
-        var places = await service.GetAllAsync(search, null);
+        var places = await service.GetAllAsync(search, null, UserA);
 
         Assert.That(places, Has.Count.EqualTo(2));
     }
@@ -122,7 +122,7 @@ public class StudyPlaceServiceTests
         var location = new string('a', PlaceLocationMaxLength);
         database.AddPlace("Long Address", location);
 
-        var places = await service.GetAllAsync(location, null);
+        var places = await service.GetAllAsync(location, null, UserA);
 
         Assert.That(places, Has.Count.EqualTo(1));
     }
@@ -134,7 +134,7 @@ public class StudyPlaceServiceTests
         // SQLite does not enforce column lengths, so the guard is the only reason nothing is found.
         database.AddPlace("Long Address", tooLong);
 
-        var places = await service.GetAllAsync(tooLong, null);
+        var places = await service.GetAllAsync(tooLong, null, UserA);
 
         Assert.That(places, Is.Empty);
     }
@@ -145,7 +145,7 @@ public class StudyPlaceServiceTests
         database.AddPlace("Atrium", placeTypeId: LibraryTypeId);
         database.AddPlace("Bean Bar", placeTypeId: CafeTypeId);
 
-        var places = await service.GetAllAsync(null, CafeTypeId);
+        var places = await service.GetAllAsync(null, CafeTypeId, UserA);
 
         Assert.That(places.Select(p => p.Name), Is.EqualTo(new[] { "Bean Bar" }));
     }
@@ -157,7 +157,7 @@ public class StudyPlaceServiceTests
         database.AddPlace("Central Cafe", placeTypeId: CafeTypeId);
         database.AddPlace("Harbour Cafe", placeTypeId: CafeTypeId);
 
-        var places = await service.GetAllAsync("Central", CafeTypeId);
+        var places = await service.GetAllAsync("Central", CafeTypeId, UserA);
 
         Assert.That(places.Select(p => p.Name), Is.EqualTo(new[] { "Central Cafe" }));
     }
@@ -167,7 +167,7 @@ public class StudyPlaceServiceTests
     {
         var stored = database.AddPlace("Bean Bar", "Park Lane 3", CafeTypeId, "Quiet corner", hasPowerOutlets: true);
 
-        var place = await service.GetDetailsAsync(stored.Id);
+        var place = await service.GetDetailsAsync(stored.Id, UserA);
 
         Assert.That(place, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -191,7 +191,7 @@ public class StudyPlaceServiceTests
         database.AddSession(place.Id, SessionDate, 45);
         database.AddSession(otherPlace.Id, SessionDate, 600);
 
-        var details = await service.GetDetailsAsync(place.Id);
+        var details = await service.GetDetailsAsync(place.Id, UserA);
 
         Assert.That(details, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -206,7 +206,7 @@ public class StudyPlaceServiceTests
     {
         var place = database.AddPlace("Atrium");
 
-        var details = await service.GetDetailsAsync(place.Id);
+        var details = await service.GetDetailsAsync(place.Id, UserA);
 
         Assert.That(details, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -219,7 +219,7 @@ public class StudyPlaceServiceTests
     [Test]
     public async Task GetDetailsAsync_ForMissingPlace_ReturnsNull()
     {
-        var details = await service.GetDetailsAsync(999);
+        var details = await service.GetDetailsAsync(999, UserA);
 
         Assert.That(details, Is.Null);
     }
@@ -242,14 +242,14 @@ public class StudyPlaceServiceTests
     }
 
     [Test]
-    public async Task ExistsAsync_ReportsWhetherThePlaceExists()
+    public async Task IsOwnerAsync_ReportsWhetherThePlaceExists()
     {
         var place = database.AddPlace("Atrium");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(await service.ExistsAsync(place.Id), Is.True);
-            Assert.That(await service.ExistsAsync(place.Id + 1), Is.False);
+            Assert.That(await service.IsOwnerAsync(place.Id, UserA), Is.True);
+            Assert.That(await service.IsOwnerAsync(place.Id + 1, UserA), Is.False);
         }
     }
 
@@ -266,7 +266,7 @@ public class StudyPlaceServiceTests
             PlaceTypeId = CafeTypeId
         };
 
-        var id = await service.CreateAsync(model);
+        var id = await service.CreateAsync(model, UserA);
 
         await using var verification = database.CreateContext();
         var saved = await verification.StudyPlaces.SingleAsync();
@@ -287,7 +287,7 @@ public class StudyPlaceServiceTests
     {
         var model = new StudyPlaceFormViewModel { Name = "Atrium", Location = "Main Street 1", PlaceTypeId = 999 };
 
-        Assert.That(async () => await service.CreateAsync(model), Throws.TypeOf<DbUpdateException>());
+        Assert.That(async () => await service.CreateAsync(model, UserA), Throws.TypeOf<DbUpdateException>());
 
         await using var verification = database.CreateContext();
         Assert.That(await verification.StudyPlaces.AnyAsync(), Is.False);
@@ -298,7 +298,7 @@ public class StudyPlaceServiceTests
     {
         var stored = database.AddPlace("Bean Bar", "Park Lane 3", CafeTypeId, "Quiet corner", hasWifi: true);
 
-        var model = await service.GetForEditAsync(stored.Id);
+        var model = await service.GetForEditAsync(stored.Id, UserA);
 
         Assert.That(model, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -316,7 +316,7 @@ public class StudyPlaceServiceTests
     [Test]
     public async Task GetForEditAsync_ForMissingPlace_ReturnsNull()
     {
-        var model = await service.GetForEditAsync(999);
+        var model = await service.GetForEditAsync(999, UserA);
 
         Assert.That(model, Is.Null);
     }
@@ -337,14 +337,14 @@ public class StudyPlaceServiceTests
             PlaceTypeId = CafeTypeId
         };
 
-        var updated = await service.UpdateAsync(model);
+        var updated = await service.UpdateAsync(model, UserA);
 
         await using var verification = database.CreateContext();
         var saved = await verification.StudyPlaces.SingleAsync(p => p.Id == place.Id);
         var untouched = await verification.StudyPlaces.SingleAsync(p => p.Id == otherPlace.Id);
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(updated, Is.True);
+            Assert.That(updated, Is.EqualTo(StudyPlaceChangeResult.Success));
             Assert.That(saved.Name, Is.EqualTo("Bean Bar"));
             Assert.That(saved.Location, Is.EqualTo("Park Lane 3"));
             Assert.That(saved.Notes, Is.Null);
@@ -356,7 +356,7 @@ public class StudyPlaceServiceTests
     }
 
     [Test]
-    public async Task UpdateAsync_ForMissingPlace_ReturnsFalseAndAddsNothing()
+    public async Task UpdateAsync_ForMissingPlace_ReturnsNotFoundAndAddsNothing()
     {
         var model = new StudyPlaceEditViewModel
         {
@@ -366,12 +366,12 @@ public class StudyPlaceServiceTests
             PlaceTypeId = CafeTypeId
         };
 
-        var updated = await service.UpdateAsync(model);
+        var updated = await service.UpdateAsync(model, UserA);
 
         await using var verification = database.CreateContext();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(updated, Is.False);
+            Assert.That(updated, Is.EqualTo(StudyPlaceChangeResult.NotFound));
             Assert.That(await verification.StudyPlaces.AnyAsync(), Is.False);
         }
     }
@@ -383,7 +383,7 @@ public class StudyPlaceServiceTests
         database.AddSession(place.Id, SessionDate);
         database.AddSession(place.Id, SessionDate);
 
-        var model = await service.GetForDeleteAsync(place.Id);
+        var model = await service.GetForDeleteAsync(place.Id, UserA);
 
         Assert.That(model, Is.Not.Null);
         using (Assert.EnterMultipleScope())
@@ -399,7 +399,7 @@ public class StudyPlaceServiceTests
     [Test]
     public async Task GetForDeleteAsync_ForMissingPlace_ReturnsNull()
     {
-        var model = await service.GetForDeleteAsync(999);
+        var model = await service.GetForDeleteAsync(999, UserA);
 
         Assert.That(model, Is.Null);
     }
@@ -413,28 +413,28 @@ public class StudyPlaceServiceTests
         database.AddSession(place.Id, SessionDate);
         var otherSession = database.AddSession(otherPlace.Id, SessionDate);
 
-        var deleted = await service.DeleteAsync(place.Id);
+        var deleted = await service.DeleteAsync(place.Id, UserA);
 
         await using var verification = database.CreateContext();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(deleted, Is.True);
+            Assert.That(deleted, Is.EqualTo(StudyPlaceChangeResult.Success));
             Assert.That(await verification.StudyPlaces.Select(p => p.Id).ToListAsync(), Is.EqualTo(new[] { otherPlace.Id }));
             Assert.That(await verification.StudySessions.Select(s => s.Id).ToListAsync(), Is.EqualTo(new[] { otherSession.Id }));
         }
     }
 
     [Test]
-    public async Task DeleteAsync_ForMissingPlace_ReturnsFalseAndKeepsTheData()
+    public async Task DeleteAsync_ForMissingPlace_ReturnsNotFoundAndKeepsTheData()
     {
         database.AddPlace("Atrium");
 
-        var deleted = await service.DeleteAsync(999);
+        var deleted = await service.DeleteAsync(999, UserA);
 
         await using var verification = database.CreateContext();
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(deleted, Is.False);
+            Assert.That(deleted, Is.EqualTo(StudyPlaceChangeResult.NotFound));
             Assert.That(await verification.StudyPlaces.CountAsync(), Is.EqualTo(1));
         }
     }

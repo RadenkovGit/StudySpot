@@ -287,6 +287,9 @@ namespace StudySpot.Migrations
                     b.Property<bool>("HasWifi")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -301,10 +304,15 @@ namespace StudySpot.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("OwnerId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("PlaceTypeId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("PlaceTypeId");
 
@@ -316,6 +324,7 @@ namespace StudySpot.Migrations
                             Id = 1,
                             HasPowerOutlets = true,
                             HasWifi = true,
+                            IsPublic = true,
                             Location = "Central Square, second floor",
                             Name = "City Library Reading Room",
                             Notes = "Quiet at all times. Lockers at the entrance.",
@@ -326,6 +335,7 @@ namespace StudySpot.Migrations
                             Id = 2,
                             HasPowerOutlets = false,
                             HasWifi = true,
+                            IsPublic = true,
                             Location = "Park Street 12",
                             Name = "Corner Cafe",
                             Notes = "Good for short sessions. Gets loud around noon.",
@@ -336,6 +346,7 @@ namespace StudySpot.Migrations
                             Id = 3,
                             HasPowerOutlets = true,
                             HasWifi = true,
+                            IsPublic = true,
                             Location = "Main campus, building B, room 204",
                             Name = "Faculty Study Hall",
                             PlaceTypeId = 3
@@ -345,6 +356,7 @@ namespace StudySpot.Migrations
                             Id = 4,
                             HasPowerOutlets = true,
                             HasWifi = true,
+                            IsPublic = true,
                             Location = "Home office",
                             Name = "Desk at Home",
                             Notes = "Best for evening sessions.",
@@ -370,10 +382,15 @@ namespace StudySpot.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("OwnerId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<int>("StudyPlaceId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("StudyPlaceId");
 
@@ -436,24 +453,45 @@ namespace StudySpot.Migrations
 
             modelBuilder.Entity("StudySpot.Data.Entities.StudyPlace", b =>
                 {
+                    b.HasOne("StudySpot.Data.Entities.ApplicationUser", "Owner")
+                        .WithMany("StudyPlaces")
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StudySpot.Data.Entities.PlaceType", "PlaceType")
                         .WithMany("StudyPlaces")
                         .HasForeignKey("PlaceTypeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Owner");
+
                     b.Navigation("PlaceType");
                 });
 
             modelBuilder.Entity("StudySpot.Data.Entities.StudySession", b =>
                 {
+                    b.HasOne("StudySpot.Data.Entities.ApplicationUser", "Owner")
+                        .WithMany("StudySessions")
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StudySpot.Data.Entities.StudyPlace", "StudyPlace")
                         .WithMany("StudySessions")
                         .HasForeignKey("StudyPlaceId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Owner");
+
                     b.Navigation("StudyPlace");
+                });
+
+            modelBuilder.Entity("StudySpot.Data.Entities.ApplicationUser", b =>
+                {
+                    b.Navigation("StudyPlaces");
+
+                    b.Navigation("StudySessions");
                 });
 
             modelBuilder.Entity("StudySpot.Data.Entities.PlaceType", b =>

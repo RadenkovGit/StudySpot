@@ -2,8 +2,10 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using StudySpot.Common;
 using StudySpot.Models;
 using StudySpot.Services;
+using StudySpot.ViewModels.StudySessions;
 
 namespace StudySpot.Controllers;
 
@@ -20,9 +22,14 @@ public class HomeController : Controller
 
     public async Task<IActionResult> Index()
     {
-        var recentSessions = await studySessionService.GetRecentAsync(RecentSessionsCount);
+        var userId = User.GetUserId();
 
-        return View(recentSessions);
+        if (userId == null)
+        {
+            return View(new List<StudySessionListItemViewModel>());
+        }
+
+        return View(await studySessionService.GetRecentAsync(RecentSessionsCount, userId));
     }
 
     // Error pages stay reachable for anonymous users and for failed POST requests.

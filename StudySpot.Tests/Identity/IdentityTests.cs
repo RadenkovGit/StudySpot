@@ -1,8 +1,6 @@
-using System.Net;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StudySpot.Data.Entities;
@@ -146,23 +144,6 @@ public class IdentityTests
             Assert.That(correct.IsLockedOut, Is.True);
             Assert.That(lockoutEnd, Is.EqualTo(DateTimeOffset.UtcNow.AddMinutes(15)).Within(TimeSpan.FromMinutes(1)));
         }
-    }
-
-    [TestCase("/")]
-    [TestCase("/StudyPlaces")]
-    [TestCase("/StudyPlaces/Create")]
-    [TestCase("/StudySessions")]
-    public async Task ExistingPages_StayOpenToAnonymousVisitors(string url)
-    {
-        using var client = application.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-            AllowAutoRedirect = false
-        });
-
-        using var response = await client.GetAsync(url);
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     private T Resolve<T>() where T : notnull => scope.ServiceProvider.GetRequiredService<T>();
