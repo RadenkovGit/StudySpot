@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using StudySpot.Data.Entities;
 using static StudySpot.Common.ValidationConstants;
 
 namespace StudySpot.Data;
 
-public class StudySpotDbContext : DbContext
+public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
 {
     public StudySpotDbContext(DbContextOptions<StudySpotDbContext> options)
         : base(options)
@@ -19,6 +20,8 @@ public class StudySpotDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
+        base.OnModelCreating(builder);
+
         builder.Entity<PlaceType>()
             .HasIndex(t => t.Name)
             .IsUnique();
