@@ -1,0 +1,12 @@
+@{
+    ViewData["Title"] = "Too many attempts";
+}
+
+<div class="text-center py-5">
+    <h1 class="display-6">Too many attempts</h1>
+    <p class="text-muted">There were too many login attempts in a short time. Wait a minute and try again.</p>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+        <a class="btn btn-primary" asp-controller="Account" asp-action="Login">Back to login</a>
+        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back to home</a>
+    </div>
+</div>

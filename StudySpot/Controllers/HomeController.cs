@@ -48,6 +48,7 @@ public class HomeController : Controller
         return Response.StatusCode switch
         {
             StatusCodes.Status404NotFound => View("NotFound"),
+            StatusCodes.Status429TooManyRequests => View("TooManyRequests"),
             >= StatusCodes.Status500InternalServerError => ServerError(),
             _ => View("BadRequest")
         };

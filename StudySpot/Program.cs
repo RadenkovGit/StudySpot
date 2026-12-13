@@ -1,8 +1,11 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
 using StudySpot.Services;
+using static StudySpot.Common.LoginLimitConstants;
 using static StudySpot.Common.ValidationConstants;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,6 +43,32 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Every address has its own limit, and only the actions marked with the policy are counted.
+    options.AddPolicy(RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = RequestsPerWindow,
+            Window = TimeSpan.FromSeconds(WindowSeconds)
+        }));
+
+    options.OnRejected = (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter =
+                Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
+        return ValueTask.CompletedTask;
+    };
+});
+
+builder.Services.AddSingleton<LoginConcurrencyLimiter>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IStudyPlaceService, StudyPlaceService>();
 builder.Services.AddScoped<IStudySessionService, StudySessionService>();
@@ -60,6 +89,7 @@ app.UseStatusCodePagesWithReExecute("/Home/Status");
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

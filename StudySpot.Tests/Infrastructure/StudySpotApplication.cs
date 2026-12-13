@@ -62,6 +62,8 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
 
             // Keys stay in memory, so the tests need no write access to the key folder.
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
+
+            services.AddSingleton<IStartupFilter, TestClientAddressFilter>();
         });
     }
 

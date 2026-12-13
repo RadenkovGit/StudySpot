@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using StudySpot.Common;
 using StudySpot.Data.Entities;
 using StudySpot.Services;
 using StudySpot.ViewModels.Account;
@@ -15,11 +17,16 @@ public class AccountController : Controller
 
     private readonly IAccountService accountService;
     private readonly SignInManager<ApplicationUser> signInManager;
+    private readonly LoginConcurrencyLimiter loginLimiter;
 
-    public AccountController(IAccountService accountService, SignInManager<ApplicationUser> signInManager)
+    public AccountController(
+        IAccountService accountService,
+        SignInManager<ApplicationUser> signInManager,
+        LoginConcurrencyLimiter loginLimiter)
     {
         this.accountService = accountService;
         this.signInManager = signInManager;
+        this.loginLimiter = loginLimiter;
     }
 
     [HttpGet]
@@ -76,6 +83,7 @@ public class AccountController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting(LoginLimitConstants.RateLimitPolicy)]
     public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl)
     {
         if (IsSignedIn)
@@ -85,6 +93,15 @@ public class AccountController : Controller
 
         if (ModelState.IsValid)
         {
+            // Normalized as Identity does it, so every spelling of an email waits in the same place.
+            var accountName = signInManager.UserManager.NormalizeName(model.Email);
+            using var lease = await loginLimiter.AcquireAsync(accountName, HttpContext.RequestAborted);
+
+            if (!lease.IsAcquired)
+            {
+                return StatusCode(StatusCodes.Status429TooManyRequests);
+            }
+
             var result = await signInManager.PasswordSignInAsync(
                 model.Email, model.Password, model.RememberMe, lockoutOnFailure: true);
 
