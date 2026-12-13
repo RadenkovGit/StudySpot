@@ -54,3 +54,12 @@ body {
 .home-lead {
   max-width: 40rem;
 }
+
+.account-form {
+  max-width: 26rem;
+}
+
+/* A long email address is shortened instead of pushing the navigation onto a second line. */
+.account-name {
+  max-width: 16rem;
+}

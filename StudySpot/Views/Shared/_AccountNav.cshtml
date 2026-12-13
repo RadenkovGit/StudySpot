@@ -1,0 +1,29 @@
+@{
+    var isAccount = ViewContext.RouteData.Values["controller"]?.ToString() == "Account";
+    var actionName = ViewContext.RouteData.Values["action"]?.ToString();
+    var isRegister = isAccount && actionName == "Register";
+    var isLogin = isAccount && actionName == "Login";
+}
+
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <li class="nav-item">
+            <span class="navbar-text d-inline-block text-truncate align-middle account-name me-md-2" title="@User.Identity.Name">@User.Identity.Name</span>
+        </li>
+        <li class="nav-item">
+            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="nav-link btn btn-link text-dark">Logout</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark @(isRegister ? "active" : null)" aria-current="@(isRegister ? "page" : null)" asp-area="" asp-controller="Account" asp-action="Register">Register</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark @(isLogin ? "active" : null)" aria-current="@(isLogin ? "page" : null)" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
+        </li>
+    }
+</ul>

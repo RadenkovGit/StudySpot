@@ -27,7 +27,7 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
 
     public HttpClient CreateAnonymousClient() => CreateDefaultClient(BaseAddress, new CookieContainerHandler());
 
-    // There is no login page yet, so the test issues the same cookie that a real sign-in would.
+    // Skips the login page for tests about something else, by issuing the cookie that a sign-in would.
     public async Task<HttpClient> CreateClientForAsync(string userName)
     {
         using var scope = Services.CreateScope();

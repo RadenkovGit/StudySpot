@@ -14,4 +14,9 @@ public static class ValidationConstants
     public const int SessionMaxDurationMinutes = 600;
     public const int SessionNotesMaxLength = 200;
     public static readonly DateOnly SessionMinDate = new(2000, 1, 1);
+
+    public const int EmailMaxLength = 256;
+    public const int PasswordMinLength = 8;
+    public const int PasswordMaxLength = 100;
+    public const string PasswordPattern = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).*$";
 }

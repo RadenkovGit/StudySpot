@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
 using StudySpot.Services;
+using static StudySpot.Common.ValidationConstants;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,10 +17,12 @@ builder.Services.AddDbContext<StudySpotDbContext>(options =>
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
-        options.Password.RequiredLength = 8;
+        options.Password.RequiredLength = PasswordMinLength;
         options.Password.RequireNonAlphanumeric = false;
 
         options.User.RequireUniqueEmail = true;
+        // The email is also the user name, so the other characters allowed in an email address are added.
+        options.User.AllowedUserNameCharacters += "!#$%&'*/=?^`{|}~";
         options.SignIn.RequireConfirmedAccount = false;
 
         options.Lockout.AllowedForNewUsers = true;
@@ -37,6 +40,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IStudyPlaceService, StudyPlaceService>();
 builder.Services.AddScoped<IStudySessionService, StudySessionService>();
 
