@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 using StudySpot.Data;
 
 namespace StudySpot.Tests.Infrastructure;
@@ -20,6 +19,7 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         connection.Open();
+        CreateSchema();
 
         builder.UseEnvironment("Testing");
 
@@ -36,14 +36,15 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
         });
     }
 
-    protected override IHost CreateHost(IHostBuilder builder)
+    // The application seeds the roles while it starts, so the tables must exist before that.
+    private void CreateSchema()
     {
-        var host = base.CreateHost(builder);
+        var options = new DbContextOptionsBuilder<StudySpotDbContext>()
+            .UseSqlite(connection)
+            .Options;
 
-        using var scope = host.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<StudySpotDbContext>().Database.EnsureCreated();
-
-        return host;
+        using var context = new StudySpotDbContext(options);
+        context.Database.EnsureCreated();
     }
 
     protected override void Dispose(bool disposing)
