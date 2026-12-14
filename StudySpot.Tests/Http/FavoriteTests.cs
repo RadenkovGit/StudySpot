@@ -14,6 +14,7 @@ namespace StudySpot.Tests.Http;
 public class FavoriteTests
 {
     private const int SamplePlace = 1;
+    private const string Password = "Favorite-test-1";
 
     private StudySpotApplication application = null!;
     private HttpClient anonymous = null!;
@@ -199,9 +200,82 @@ public class FavoriteTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(add.IsSuccessStatusCode, Is.False);
-            Assert.That(remove.IsSuccessStatusCode, Is.False);
+            Assert.That(Location(add), Is.EqualTo($"/StudyPlaces/Details/{sharedPlace}"));
+            Assert.That(Location(remove), Is.EqualTo($"/StudyPlaces/Details/{SamplePlace}"));
             Assert.That((await StoredAsync()).Select(f => f.StudyPlaceId), Is.EqualTo(new[] { SamplePlace }));
+        }
+    }
+
+    // The whole way: the refused POST, the sign-in page, its form and the page shown afterwards.
+    [TestCase("Add", false, "", "/StudyPlaces/Details/{0}")]
+    [TestCase("Remove", true, "", "/StudyPlaces/Details/{0}")]
+    [TestCase("Remove", true, "?page=2", "/Favorites?page=2")]
+    public async Task ExpiredSignIn_ReturnsToAPageWithoutRepeatingTheChange(
+        string action, bool isFavorite, string query, string expected)
+    {
+        await CreateAccountWithPasswordAsync("clara@example.test");
+        if (isFavorite)
+        {
+            await AddFavoriteAsync(sharedPlace, await IdOfAsync("clara@example.test"));
+        }
+
+        var before = (await StoredAsync()).Count;
+
+        using var response = await SubmitAndSignInAsync($"/Favorites/{action}/{sharedPlace}{query}", "clara@example.test");
+        using var landing = await anonymous.GetAsync(Location(response));
+        using var page = await anonymous.GetAsync(Location(landing));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Location(response), Is.EqualTo($"/Favorites/{action}/{sharedPlace}{query}"));
+            Assert.That(Location(landing), Is.EqualTo(string.Format(expected, sharedPlace)));
+            Assert.That(page.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(await page.Content.ReadAsStringAsync(), Does.Not.Contain("to your favorites.").And.Not.Contain("from your favorites."));
+            Assert.That((await StoredAsync()).Count, Is.EqualTo(before));
+        }
+    }
+
+    [TestCase("Add")]
+    [TestCase("Remove")]
+    public async Task ExpiredSignIn_ForAPlaceTheUserCannotSee_ReturnsToTheList(string action)
+    {
+        await CreateAccountWithPasswordAsync("clara@example.test");
+
+        using var response = await SubmitAndSignInAsync($"/Favorites/{action}/{privatePlaceOfB}", "clara@example.test");
+        using var landing = await anonymous.GetAsync(Location(response));
+        var list = await anonymous.GetStringAsync(Location(landing));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Location(landing), Is.EqualTo("/Favorites"));
+            Assert.That(list, Does.Contain("That place is not available").And.Not.Contain("Secret of Boris"));
+            Assert.That(await StoredAsync(), Is.Empty);
+        }
+    }
+
+    [TestCase("hidden")]
+    [TestCase("deleted")]
+    public async Task Remove_FromThePageOfAPlaceThatIsGone_ShowsTheList(string change)
+    {
+        await AddFavoriteAsync(sharedPlace, userB);
+        await AddFavoriteAsync(SamplePlace, userB);
+        var placePage = await clientB.GetStringAsync($"/StudyPlaces/Details/{sharedPlace}");
+
+        using var changed = change == "hidden"
+            ? await PostAsync(clientA, $"/StudyPlaces/Edit/{sharedPlace}", HiddenSharedPlace())
+            : await PostAsync(clientA, $"/StudyPlaces/Delete/{sharedPlace}");
+        using var response = await PostAsync(clientB, $"/Favorites/Remove/{sharedPlace}");
+        using var list = await clientB.GetAsync(Location(response));
+        var html = await list.Content.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(placePage, Does.Contain($"action=\"/Favorites/Remove/{sharedPlace}\""));
+            Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(Location(response), Is.EqualTo("/Favorites"));
+            Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(html, Does.Contain("That place is not available").And.Not.Contain("was removed"));
+            Assert.That(PlaceIds(html), Is.EqualTo(new[] { SamplePlace }));
         }
     }
 
@@ -257,13 +331,7 @@ public class FavoriteTests
         await AddFavoriteAsync(sharedPlace, userA);
         await AddFavoriteAsync(sharedPlace, userB);
 
-        using var response = await PostAsync(clientA, $"/StudyPlaces/Edit/{sharedPlace}", new Dictionary<string, string>
-        {
-            ["Name"] = "Shared hall",
-            ["Location"] = "Main Street 1",
-            ["PlaceTypeId"] = "1",
-            ["IsPublic"] = "false"
-        });
+        using var response = await PostAsync(clientA, $"/StudyPlaces/Edit/{sharedPlace}", HiddenSharedPlace());
 
         using (Assert.EnterMultipleScope())
         {
@@ -293,6 +361,46 @@ public class FavoriteTests
         => new() { Name = name, Location = "Main Street 1", PlaceTypeId = 1, OwnerId = ownerId, IsPublic = isPublic };
 
     private static FormUrlEncodedContent EmptyForm() => new(new Dictionary<string, string>());
+
+    private static Dictionary<string, string> HiddenSharedPlace() => new()
+    {
+        ["Name"] = "Shared hall",
+        ["Location"] = "Main Street 1",
+        ["PlaceTypeId"] = "1",
+        ["IsPublic"] = "false"
+    };
+
+    private async Task CreateAccountWithPasswordAsync(string email)
+    {
+        using var scope = application.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var result = await users.CreateAsync(new ApplicationUser { UserName = email, Email = email }, Password);
+        Assert.That(result.Succeeded, Is.True);
+    }
+
+    private async Task<string> IdOfAsync(string email)
+    {
+        using var scope = application.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        return (await users.FindByEmailAsync(email))!.Id;
+    }
+
+    // Sends the form without being signed in, then signs in on the page that the application offers.
+    private async Task<HttpResponseMessage> SubmitAndSignInAsync(string url, string email)
+    {
+        using var refused = await anonymous.PostAsync(url, EmptyForm());
+        var loginPage = await anonymous.GetStringAsync(refused.Headers.Location!.PathAndQuery);
+        var action = WebUtility.HtmlDecode(Regex.Match(loginPage, "<form[^>]*action=\"(/Account/Login[^\"]*)\"").Groups[1].Value);
+        var token = Regex.Match(loginPage, "name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+
+        return await anonymous.PostAsync(action, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Email"] = email,
+            ["Password"] = Password,
+            ["__RequestVerificationToken"] = token
+        }));
+    }
 
     private async Task AddFavoriteAsync(int placeId, string userId, int minute = 0)
     {

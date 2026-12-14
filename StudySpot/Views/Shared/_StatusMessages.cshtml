@@ -5,3 +5,10 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
+@if (TempData["InfoMessage"] is string infoMessage)
+{
+    <div class="alert alert-info alert-dismissible fade show" role="alert">
+        @infoMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
