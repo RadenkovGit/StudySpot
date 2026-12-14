@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using StudySpot.Controllers;
+using StudySpot.Services;
 using StudySpot.Tests.Infrastructure;
 using StudySpot.ViewModels.StudySessions;
 using static StudySpot.Common.ValidationConstants;
@@ -165,6 +166,84 @@ public class StudySessionsControllerTests
 
         Assert.That(result, Is.TypeOf<NotFoundResult>());
     }
+
+    [Test]
+    public async Task Edit_WithValidValues_SavesUnderTheRouteIdAndReturnsToTheHistory()
+    {
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), "1", "4");
+
+        var redirect = result as RedirectToActionResult;
+        Assert.That(redirect, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(redirect.ActionName, Is.EqualTo("Index"));
+            Assert.That(redirect.ControllerName, Is.Null);
+            Assert.That(redirect.RouteValues!["placeId"], Is.EqualTo(1));
+            Assert.That(redirect.RouteValues["page"], Is.EqualTo(4));
+            Assert.That(service.Updated.Select(m => m.Id), Is.EqualTo(new[] { StubStudySessionService.ExistingSessionId }));
+            Assert.That(controller.TempData["SuccessMessage"], Is.EqualTo("The study session was updated."));
+        }
+    }
+
+    [TestCaseSource(nameof(RejectedDates))]
+    public async Task Edit_WithDateOutsideTheRange_ShowsTheFormAgain(DateOnly date, string message)
+    {
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(date), null, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.TypeOf<ViewResult>());
+            Assert.That(Errors(nameof(StudySessionFormViewModel.Date)), Is.EqualTo(new[] { message }));
+            Assert.That(service.Updated, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Edit_OfAMissingSession_ReturnsNotFoundBeforeValidating()
+    {
+        var result = await controller.Edit(999, EditForm(Today.AddDays(1)), null, null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.TypeOf<NotFoundResult>());
+            Assert.That(service.Updated, Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Edit_WhenTheSessionDisappearsWhileSaving_ReturnsNotFound()
+    {
+        service.UpdateResult = StudySessionChangeResult.NotFound;
+
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), null, null);
+
+        Assert.That(result, Is.TypeOf<NotFoundResult>());
+    }
+
+    [Test]
+    public async Task Edit_WhenThePlaceDisappearsWhileSaving_ShowsTheFormAgain()
+    {
+        service.UpdateResult = StudySessionChangeResult.PlaceUnavailable;
+
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), null, "2");
+
+        var model = (result as ViewResult)?.Model as StudySessionEditViewModel;
+        Assert.That(model, Is.Not.Null);
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(model.Places.Select(p => p.Text), Is.EqualTo(new[] { "Atrium" }));
+            Assert.That(Errors(nameof(StudySessionFormViewModel.StudyPlaceId)), Is.Not.Empty);
+            Assert.That(controller.ViewData["Page"], Is.EqualTo(2));
+            Assert.That(controller.TempData["SuccessMessage"], Is.Null);
+        }
+    }
+
+    private static StudySessionEditViewModel EditForm(DateOnly date) => new()
+    {
+        StudyPlaceId = StubStudySessionService.ExistingPlaceId,
+        Date = date,
+        DurationMinutes = 60
+    };
 
     private static StudySessionFormViewModel Form(DateOnly? date) => new()
     {

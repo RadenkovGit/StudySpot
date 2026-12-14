@@ -4,10 +4,11 @@ using StudySpot.ViewModels.StudySessions;
 
 namespace StudySpot.Tests.Infrastructure;
 
-// Stands in for the database in the isolated controller tests. It knows a single place.
+// Stands in for the database in the isolated controller tests. It knows a single place and a single session.
 public sealed class StubStudySessionService : IStudySessionService
 {
     public const int ExistingPlaceId = 1;
+    public const int ExistingSessionId = 7;
 
     public List<StudySessionFormViewModel> Created { get; } = new();
 
@@ -41,7 +42,21 @@ public sealed class StubStudySessionService : IStudySessionService
 
     public Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId) => throw new NotSupportedException();
 
-    public Task<StudySessionListItemViewModel?> GetAsync(int id, string userId) => throw new NotSupportedException();
+    public Task<StudySessionListItemViewModel?> GetAsync(int id, string userId)
+        => Task.FromResult(id == ExistingSessionId ? new StudySessionListItemViewModel { Id = id } : null);
+
+    public Task<StudySessionEditViewModel?> GetForEditAsync(int id, string userId) => throw new NotSupportedException();
+
+    public List<StudySessionEditViewModel> Updated { get; } = new();
+
+    public StudySessionChangeResult UpdateResult { get; set; } = StudySessionChangeResult.Success;
+
+    public Task<StudySessionChangeResult> UpdateAsync(StudySessionEditViewModel model, string userId)
+    {
+        Updated.Add(model);
+
+        return Task.FromResult(UpdateResult);
+    }
 
     public Task<bool> DeleteAsync(int id, string userId) => throw new NotSupportedException();
 }

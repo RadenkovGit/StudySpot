@@ -20,32 +20,7 @@ else
             <form asp-action="Create" method="post">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
-                <div class="mb-3">
-                    <label asp-for="StudyPlaceId" class="form-label"></label>
-                    <select asp-for="StudyPlaceId" asp-items="Model.Places" class="form-select">
-                        <option value="">Select a place...</option>
-                    </select>
-                    <span asp-validation-for="StudyPlaceId" class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Date" class="form-label"></label>
-                    <input asp-for="Date" type="date" min="@Model.MinDate" max="@Model.MaxDate" class="form-control"
-                           data-msg-min="The date cannot be before @(Model.MinDate)." data-msg-max="The date cannot be in the future." />
-                    <span asp-validation-for="Date" class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="DurationMinutes" class="form-label"></label>
-                    <input asp-for="DurationMinutes" type="number" class="form-control" />
-                    <span asp-validation-for="DurationMinutes" class="text-danger"></span>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Notes" class="form-label"></label>
-                    <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
-                    <span asp-validation-for="Notes" class="text-danger"></span>
-                </div>
+                <partial name="_StudySessionFormFields" model="Model" />
 
                 <div class="d-flex flex-wrap gap-2">
                     <button type="submit" class="btn btn-primary">Record session</button>

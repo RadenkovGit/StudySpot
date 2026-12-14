@@ -140,6 +140,53 @@ public class StudySessionService : IStudySessionService
             .FirstOrDefaultAsync();
     }
 
+    public async Task<StudySessionEditViewModel?> GetForEditAsync(int id, string userId)
+    {
+        return await context.StudySessions
+            .AsNoTracking()
+            .OwnedBy(userId)
+            .Where(s => s.Id == id)
+            .Select(s => new StudySessionEditViewModel
+            {
+                Id = s.Id,
+                StudyPlaceId = s.StudyPlaceId,
+                Date = s.Date,
+                DurationMinutes = s.DurationMinutes,
+                Notes = s.Notes
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<StudySessionChangeResult> UpdateAsync(StudySessionEditViewModel model, string userId)
+    {
+        // As when recording a session: the place cannot be hidden or deleted between the check and the update.
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
+
+        if (!await PlaceExistsAsync(model.StudyPlaceId!.Value, userId))
+        {
+            return StudySessionChangeResult.PlaceUnavailable;
+        }
+
+        // The owner is not among the updated columns, so a session never changes hands.
+        var updatedRows = await context.StudySessions
+            .OwnedBy(userId)
+            .Where(s => s.Id == model.Id)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(s => s.StudyPlaceId, model.StudyPlaceId.Value)
+                .SetProperty(s => s.Date, model.Date!.Value)
+                .SetProperty(s => s.DurationMinutes, model.DurationMinutes!.Value)
+                .SetProperty(s => s.Notes, model.Notes));
+
+        if (updatedRows == 0)
+        {
+            return StudySessionChangeResult.NotFound;
+        }
+
+        await transaction.CommitAsync();
+
+        return StudySessionChangeResult.Success;
+    }
+
     public async Task<bool> DeleteAsync(int id, string userId)
     {
         var deletedRows = await context.StudySessions

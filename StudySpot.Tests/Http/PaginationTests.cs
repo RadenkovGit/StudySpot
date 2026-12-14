@@ -262,7 +262,7 @@ public class PaginationTests
     }
 
     private static List<int> SessionIds(string html)
-        => Regex.Matches(html, "href=\"/StudySessions/Delete/(\\d+)\"").Select(m => int.Parse(m.Groups[1].Value)).ToList();
+        => Regex.Matches(html, "href=\"/StudySessions/Delete/(\\d+)\\?").Select(m => int.Parse(m.Groups[1].Value)).ToList();
 
     private static string ActivePage(string html)
         => Regex.Match(html, "aria-current=\"page\">\\s*<span class=\"page-link\">(\\d+)<").Groups[1].Value;

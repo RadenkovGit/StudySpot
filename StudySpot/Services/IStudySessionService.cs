@@ -21,5 +21,9 @@ public interface IStudySessionService
 
     Task<StudySessionListItemViewModel?> GetAsync(int id, string userId);
 
+    Task<StudySessionEditViewModel?> GetForEditAsync(int id, string userId);
+
+    Task<StudySessionChangeResult> UpdateAsync(StudySessionEditViewModel model, string userId);
+
     Task<bool> DeleteAsync(int id, string userId);
 }

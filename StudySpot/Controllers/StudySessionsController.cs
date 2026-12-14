@@ -53,8 +53,70 @@ public class StudySessionsController : Controller
         return View(model);
     }
 
+    // placeId and page say where in the history the user came from.
     [HttpGet]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Edit(int id, string? placeId, string? page)
+    {
+        var model = await studySessionService.GetForEditAsync(id, UserId);
+
+        if (model == null)
+        {
+            return NotFound();
+        }
+
+        await LoadFormDataAsync(model);
+        KeepHistoryPosition(placeId, page);
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit([FromRoute] int id, StudySessionEditViewModel model, string? placeId, string? page)
+    {
+        if (await studySessionService.GetAsync(id, UserId) == null)
+        {
+            return NotFound();
+        }
+
+        model.Id = id;
+
+        await ValidatePlaceAsync(model);
+        ValidateDate(model);
+
+        if (ModelState.IsValid)
+        {
+            var result = await studySessionService.UpdateAsync(model, UserId);
+
+            if (result == StudySessionChangeResult.NotFound)
+            {
+                return NotFound();
+            }
+
+            if (result == StudySessionChangeResult.PlaceUnavailable)
+            {
+                AddInvalidPlaceError();
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await LoadFormDataAsync(model);
+            KeepHistoryPosition(placeId, page);
+
+            return View(model);
+        }
+
+        var filter = ParsePlaceFilter(placeId);
+        TempData["SuccessMessage"] = filter.HasValue && filter != model.StudyPlaceId
+            ? "The study session was updated. It now belongs to another place, so this list no longer shows it."
+            : "The study session was updated.";
+
+        return RedirectToHistory(placeId, page);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Delete(int id, string? placeId, string? page)
     {
         var session = await studySessionService.GetAsync(id, UserId);
 
@@ -63,13 +125,15 @@ public class StudySessionsController : Controller
             return NotFound();
         }
 
+        KeepHistoryPosition(placeId, page);
+
         return View(session);
     }
 
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed([FromRoute] int id)
+    public async Task<IActionResult> DeleteConfirmed([FromRoute] int id, string? placeId, string? page)
     {
         if (!await studySessionService.DeleteAsync(id, UserId))
         {
@@ -78,7 +142,7 @@ public class StudySessionsController : Controller
 
         TempData["SuccessMessage"] = "The study session was deleted.";
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToHistory(placeId, page);
     }
 
     [HttpGet]
@@ -104,11 +168,7 @@ public class StudySessionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(StudySessionFormViewModel model)
     {
-        if (model.StudyPlaceId.HasValue && !await studySessionService.PlaceExistsAsync(model.StudyPlaceId.Value, UserId))
-        {
-            AddInvalidPlaceError();
-        }
-
+        await ValidatePlaceAsync(model);
         ValidateDate(model);
 
         // The place can be hidden or deleted after the check above, so saving checks it again.
@@ -135,6 +195,29 @@ public class StudySessionsController : Controller
 
     private void AddInvalidPlaceError()
         => ModelState.AddModelError(nameof(StudySessionFormViewModel.StudyPlaceId), "Please select a valid place.");
+
+    private async Task ValidatePlaceAsync(StudySessionFormViewModel model)
+    {
+        if (model.StudyPlaceId.HasValue && !await studySessionService.PlaceExistsAsync(model.StudyPlaceId.Value, UserId))
+        {
+            AddInvalidPlaceError();
+        }
+    }
+
+    // Only two numbers are carried along, so a request cannot choose where it is sent afterwards.
+    private static int? ParsePlaceFilter(string? placeId) => int.TryParse(placeId, out var id) ? id : null;
+
+    private static int ParseHistoryPage(string? page) => Math.Max(PaginationViewModel.ParsePage(page), 1);
+
+    private void KeepHistoryPosition(string? placeId, string? page)
+    {
+        ViewData["PlaceId"] = ParsePlaceFilter(placeId);
+        ViewData["Page"] = ParseHistoryPage(page);
+    }
+
+    // A page that no longer exists is replaced by the history itself.
+    private RedirectToActionResult RedirectToHistory(string? placeId, string? page)
+        => RedirectToAction(nameof(Index), new { placeId = ParsePlaceFilter(placeId), page = ParseHistoryPage(page) });
 
     private void ValidateDate(StudySessionFormViewModel model)
     {
