@@ -1,4 +1,5 @@
 using StudySpot.Services;
+using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudySessions;
 
 namespace StudySpot.Tests.Infrastructure;
@@ -36,7 +37,7 @@ public sealed class StubStudySessionService : IStudySessionService
 
     public Task<string?> GetPlaceNameAsync(int placeId, string userId) => throw new NotSupportedException();
 
-    public Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId) => throw new NotSupportedException();
+    public Task<PagedResult<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId, int page) => throw new NotSupportedException();
 
     public Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId) => throw new NotSupportedException();
 

@@ -53,7 +53,7 @@ else
 {
     @if (Model.HasFilters)
     {
-        <p class="text-muted">@Model.Places.Count @(Model.Places.Count == 1 ? "place" : "places") found.</p>
+        <p class="text-muted">@Model.Pagination.TotalItems @(Model.Pagination.TotalItems == 1 ? "place" : "places") found.</p>
     }
 
     <div class="table-responsive">
@@ -95,6 +95,8 @@ else
             </tbody>
         </table>
     </div>
+
+    <partial name="_Pagination" model="Model.Pagination" />
 }
 
 <div class="mt-4">

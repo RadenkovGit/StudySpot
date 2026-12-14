@@ -2,7 +2,9 @@ using System.Data;
 using Microsoft.EntityFrameworkCore;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
+using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudySessions;
+using static StudySpot.Common.PaginationConstants;
 
 namespace StudySpot.Services;
 
@@ -69,7 +71,7 @@ public class StudySessionService : IStudySessionService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId)
+    public async Task<PagedResult<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId, int page)
     {
         var query = context.StudySessions.AsNoTracking().OwnedBy(userId);
 
@@ -78,9 +80,14 @@ public class StudySessionService : IStudySessionService
             query = query.Where(s => s.StudyPlaceId == placeId.Value);
         }
 
-        return await query
+        // Only the user's own sessions are counted.
+        var pagination = new PaginationViewModel(page, PageSize, await query.CountAsync());
+
+        var sessions = await query
             .OrderByDescending(s => s.Date)
             .ThenByDescending(s => s.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
             .Select(s => new StudySessionListItemViewModel
             {
                 Id = s.Id,
@@ -91,6 +98,8 @@ public class StudySessionService : IStudySessionService
                 Notes = s.Notes
             })
             .ToListAsync();
+
+        return new PagedResult<StudySessionListItemViewModel>(sessions, pagination);
     }
 
     public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId)

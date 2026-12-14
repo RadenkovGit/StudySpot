@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using StudySpot.Common;
 using StudySpot.Services;
+using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudySessions;
 using static StudySpot.Common.ValidationConstants;
 
@@ -20,7 +21,7 @@ public class StudySessionsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(int? placeId)
+    public async Task<IActionResult> Index(int? placeId, string? page)
     {
         if (!ModelState.IsValid)
         {
@@ -39,7 +40,15 @@ public class StudySessionsController : Controller
             }
         }
 
-        model.Sessions = await studySessionService.GetHistoryAsync(placeId, UserId);
+        var result = await studySessionService.GetHistoryAsync(placeId, UserId, PaginationViewModel.ParsePage(page));
+
+        if (placeId.HasValue)
+        {
+            result.Pagination.RouteValues["placeId"] = placeId.Value.ToString(CultureInfo.InvariantCulture);
+        }
+
+        model.Sessions = result.Items;
+        model.Pagination = result.Pagination;
 
         return View(model);
     }

@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
+using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudyPlaces;
+using static StudySpot.Common.PaginationConstants;
 using static StudySpot.Common.ValidationConstants;
 
 namespace StudySpot.Services;
@@ -15,7 +17,7 @@ public class StudyPlaceService : IStudyPlaceService
         this.context = context;
     }
 
-    public async Task<IReadOnlyList<StudyPlaceListItemViewModel>> GetAllAsync(string? search, int? placeTypeId, string? userId)
+    public async Task<PagedResult<StudyPlaceListItemViewModel>> GetPageAsync(string? search, int? placeTypeId, string? userId, int page)
     {
         var query = context.StudyPlaces.AsNoTracking().VisibleTo(userId);
 
@@ -26,7 +28,9 @@ public class StudyPlaceService : IStudyPlaceService
             // No name or location is this long, and a longer term would exceed the SQL parameter size.
             if (term.Length > Math.Max(PlaceNameMaxLength, PlaceLocationMaxLength))
             {
-                return new List<StudyPlaceListItemViewModel>();
+                return new PagedResult<StudyPlaceListItemViewModel>(
+                    new List<StudyPlaceListItemViewModel>(),
+                    new PaginationViewModel(page, PageSize, 0));
             }
 
             query = query.Where(p => p.Name.Contains(term) || p.Location.Contains(term));
@@ -37,9 +41,14 @@ public class StudyPlaceService : IStudyPlaceService
             query = query.Where(p => p.PlaceTypeId == placeTypeId.Value);
         }
 
-        return await query
+        // Counted after the visibility rules and the filters, so hidden places are never included.
+        var pagination = new PaginationViewModel(page, PageSize, await query.CountAsync());
+
+        var places = await query
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id)
+            .Skip(pagination.Skip)
+            .Take(pagination.PageSize)
             .Select(p => new StudyPlaceListItemViewModel
             {
                 Id = p.Id,
@@ -51,6 +60,8 @@ public class StudyPlaceService : IStudyPlaceService
                 IsPublic = p.IsPublic
             })
             .ToListAsync();
+
+        return new PagedResult<StudyPlaceListItemViewModel>(places, pagination);
     }
 
     public async Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id, string? userId)

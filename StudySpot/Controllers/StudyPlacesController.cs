@@ -1,8 +1,10 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using StudySpot.Common;
 using StudySpot.Services;
+using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudyPlaces;
 
 namespace StudySpot.Controllers;
@@ -18,7 +20,7 @@ public class StudyPlacesController : Controller
     }
 
     [AllowAnonymous]
-    public async Task<IActionResult> Index(string? search, int? typeId)
+    public async Task<IActionResult> Index(string? search, int? typeId, string? page)
     {
         // A malformed or unknown type id is an error, not something to ignore silently.
         if (!ModelState.IsValid)
@@ -35,6 +37,19 @@ public class StudyPlacesController : Controller
 
         search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
+        var result = await studyPlaceService.GetPageAsync(
+            search, typeId, User.GetUserId(), PaginationViewModel.ParsePage(page));
+
+        if (search != null)
+        {
+            result.Pagination.RouteValues["search"] = search;
+        }
+
+        if (typeId.HasValue)
+        {
+            result.Pagination.RouteValues["typeId"] = typeId.Value.ToString(CultureInfo.InvariantCulture);
+        }
+
         var model = new StudyPlaceIndexViewModel
         {
             Search = search,
@@ -42,7 +57,8 @@ public class StudyPlacesController : Controller
             PlaceTypes = placeTypes
                 .Select(t => new SelectListItem(t.Name, t.Id.ToString(), t.Id == typeId))
                 .ToList(),
-            Places = await studyPlaceService.GetAllAsync(search, typeId, User.GetUserId())
+            Places = result.Items,
+            Pagination = result.Pagination
         };
 
         return View(model);

@@ -1,3 +1,4 @@
+using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudySessions;
 
 namespace StudySpot.Services;
@@ -14,7 +15,7 @@ public interface IStudySessionService
 
     Task<string?> GetPlaceNameAsync(int placeId, string userId);
 
-    Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId);
+    Task<PagedResult<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId, int page);
 
     Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId);
 

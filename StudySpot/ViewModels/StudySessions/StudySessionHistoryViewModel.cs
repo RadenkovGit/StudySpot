@@ -1,3 +1,5 @@
+using StudySpot.ViewModels.Pagination;
+
 namespace StudySpot.ViewModels.StudySessions;
 
 public class StudySessionHistoryViewModel
@@ -8,4 +10,6 @@ public class StudySessionHistoryViewModel
     public string? PlaceName { get; set; }
 
     public IReadOnlyList<StudySessionListItemViewModel> Sessions { get; set; } = new List<StudySessionListItemViewModel>();
+
+    public PaginationViewModel Pagination { get; set; } = null!;
 }
