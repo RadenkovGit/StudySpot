@@ -20,6 +20,8 @@ public class StudyPlaceDetailsViewModel
 
     public bool IsOwner { get; set; }
 
+    public bool IsFavorite { get; set; }
+
     // Only the sessions of the current user.
     public int SessionsCount { get; set; }
 

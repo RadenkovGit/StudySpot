@@ -34,4 +34,6 @@ public class StudyPlace
     public ApplicationUser? Owner { get; set; }
 
     public ICollection<StudySession> StudySessions { get; set; } = new List<StudySession>();
+
+    public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
 }

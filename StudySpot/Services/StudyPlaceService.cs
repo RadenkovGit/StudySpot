@@ -181,6 +181,14 @@ public class StudyPlaceService : IStudyPlaceService
             return StudyPlaceChangeResult.UsedByOthers;
         }
 
+        // Others can no longer see a private place, so it leaves their favorites too.
+        if (!model.IsPublic)
+        {
+            await context.Favorites
+                .Where(f => f.StudyPlaceId == model.Id && f.UserId != userId)
+                .ExecuteDeleteAsync();
+        }
+
         await transaction.CommitAsync();
 
         return StudyPlaceChangeResult.Success;
@@ -225,6 +233,7 @@ public class StudyPlaceService : IStudyPlaceService
         }
 
         await context.StudySessions.OwnedBy(userId).Where(s => s.StudyPlaceId == id).ExecuteDeleteAsync();
+        // The favorites of the place are deleted with it by the database.
         await place.ExecuteDeleteAsync();
         await transaction.CommitAsync();
 

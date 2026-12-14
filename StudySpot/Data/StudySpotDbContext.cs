@@ -18,6 +18,8 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<StudySession> StudySessions { get; set; } = null!;
 
+    public DbSet<Favorite> Favorites { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -55,6 +57,23 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
             entity.ToTable(t => t.HasCheckConstraint(
                 "CK_StudySessions_DurationMinutes",
                 $"[DurationMinutes] BETWEEN {SessionMinDurationMinutes} AND {SessionMaxDurationMinutes}"));
+        });
+
+        builder.Entity<Favorite>(entity =>
+        {
+            // The key lets a user have a place among the favorites only once.
+            entity.HasKey(f => new { f.UserId, f.StudyPlaceId });
+
+            // A favorite is only a bookmark, so it goes away together with its place or user.
+            entity.HasOne(f => f.StudyPlace)
+                .WithMany(p => p.Favorites)
+                .HasForeignKey(f => f.StudyPlaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(f => f.User)
+                .WithMany(u => u.Favorites)
+                .HasForeignKey(f => f.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<PlaceType>().HasData(SeedData.PlaceTypes);

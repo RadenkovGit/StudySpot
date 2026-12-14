@@ -225,6 +225,24 @@ namespace StudySpot.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("StudySpot.Data.Entities.Favorite", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("StudyPlaceId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "StudyPlaceId");
+
+                    b.HasIndex("StudyPlaceId");
+
+                    b.ToTable("Favorites");
+                });
+
             modelBuilder.Entity("StudySpot.Data.Entities.PlaceType", b =>
                 {
                     b.Property<int>("Id")
@@ -451,6 +469,25 @@ namespace StudySpot.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("StudySpot.Data.Entities.Favorite", b =>
+                {
+                    b.HasOne("StudySpot.Data.Entities.StudyPlace", "StudyPlace")
+                        .WithMany("Favorites")
+                        .HasForeignKey("StudyPlaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StudySpot.Data.Entities.ApplicationUser", "User")
+                        .WithMany("Favorites")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StudyPlace");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StudySpot.Data.Entities.StudyPlace", b =>
                 {
                     b.HasOne("StudySpot.Data.Entities.ApplicationUser", "Owner")
@@ -489,6 +526,8 @@ namespace StudySpot.Migrations
 
             modelBuilder.Entity("StudySpot.Data.Entities.ApplicationUser", b =>
                 {
+                    b.Navigation("Favorites");
+
                     b.Navigation("StudyPlaces");
 
                     b.Navigation("StudySessions");
@@ -501,6 +540,8 @@ namespace StudySpot.Migrations
 
             modelBuilder.Entity("StudySpot.Data.Entities.StudyPlace", b =>
                 {
+                    b.Navigation("Favorites");
+
                     b.Navigation("StudySessions");
                 });
 #pragma warning restore 612, 618

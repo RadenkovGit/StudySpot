@@ -1,0 +1,59 @@
+@model PagedResult<StudyPlaceListItemViewModel>
+
+@{
+    ViewData["Title"] = "Favorite places";
+}
+
+<h1 class="mb-2">Favorite places</h1>
+<p class="text-muted">Most recently added first.</p>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">
+        You have no favorite places yet.
+        <a asp-controller="StudyPlaces" asp-action="Index">Browse study places</a>.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th class="d-none d-md-table-cell">Location</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var place in Model.Items)
+                {
+                    <tr>
+                        <td class="text-break">
+                            @place.Name
+                            <partial name="~/Views/StudyPlaces/_VisibilityBadge.cshtml" model="place.IsPublic" />
+                            <div class="d-md-none small text-muted text-break">@place.Location</div>
+                        </td>
+                        <td>@place.PlaceTypeName</td>
+                        <td class="d-none d-md-table-cell text-break">@place.Location</td>
+                        <td>
+                            <div class="d-flex flex-column flex-sm-row justify-content-end gap-1">
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@place.Id">Details</a>
+                                <form asp-action="Remove" asp-route-id="@place.Id" asp-route-page="@Model.Pagination.CurrentPage" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger w-100">Remove</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pagination" model="Model.Pagination" />
+}
+
+<div class="mt-4">
+    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back to home</a>
+</div>

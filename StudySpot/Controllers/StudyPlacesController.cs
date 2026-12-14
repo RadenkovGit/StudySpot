@@ -13,10 +13,12 @@ namespace StudySpot.Controllers;
 public class StudyPlacesController : Controller
 {
     private readonly IStudyPlaceService studyPlaceService;
+    private readonly IFavoriteService favoriteService;
 
-    public StudyPlacesController(IStudyPlaceService studyPlaceService)
+    public StudyPlacesController(IStudyPlaceService studyPlaceService, IFavoriteService favoriteService)
     {
         this.studyPlaceService = studyPlaceService;
+        this.favoriteService = favoriteService;
     }
 
     [AllowAnonymous]
@@ -67,12 +69,15 @@ public class StudyPlacesController : Controller
     [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
-        var place = await studyPlaceService.GetDetailsAsync(id, User.GetUserId());
+        var userId = User.GetUserId();
+        var place = await studyPlaceService.GetDetailsAsync(id, userId);
 
         if (place == null)
         {
             return NotFound();
         }
+
+        place.IsFavorite = userId != null && await favoriteService.IsFavoriteAsync(id, userId);
 
         return View(place);
     }

@@ -38,6 +38,9 @@
     {
         <a class="btn btn-success" asp-controller="StudySessions" asp-action="Create" asp-route-placeId="@Model.Id">Record session</a>
         <a class="btn btn-outline-success" asp-controller="StudySessions" asp-action="Index" asp-route-placeId="@Model.Id">Session history</a>
+        <form asp-controller="Favorites" asp-action="@(Model.IsFavorite ? "Remove" : "Add")" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-outline-primary">@(Model.IsFavorite ? "Remove from favorites" : "Add to favorites")</button>
+        </form>
     }
     @if (Model.IsOwner)
     {
