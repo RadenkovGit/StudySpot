@@ -4,6 +4,8 @@
 @{
     ViewData["Title"] = "Study places";
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var filter = Model.Filter;
+    var hasMoreFilters = filter.MinRating.HasValue || filter.HasWifi || filter.HasPowerOutlets || filter.MineOnly || filter.FavoritesOnly;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -14,26 +16,76 @@
     }
 </div>
 
-<form asp-action="Index" method="get" class="row g-2 align-items-end mb-4">
-    <div class="col-12 col-md-5">
-        <label for="search" class="form-label">Search</label>
-        <input id="search" name="search" value="@Model.Search" maxlength="120" class="form-control" placeholder="Name or location" />
-    </div>
-    <div class="col-12 col-sm-6 col-md-4">
-        <label for="typeId" class="form-label">Type</label>
-        <select id="typeId" name="typeId" asp-items="Model.PlaceTypes" class="form-select">
-            <option value="">All types</option>
-        </select>
-    </div>
-    <div class="col-12 col-sm-6 col-md-3 d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Search</button>
-        <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+<form asp-action="Index" method="get" class="mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-6 col-lg-5">
+            <label for="search" class="form-label">Search</label>
+            <input id="search" name="search" value="@filter.Search" maxlength="120" class="form-control" placeholder="Name or location" />
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+            <label for="typeId" class="form-label">Type</label>
+            <select id="typeId" name="typeId" asp-items="Model.PlaceTypes" class="form-select">
+                <option value="">All types</option>
+            </select>
+        </div>
+        <div class="col-12 col-lg-4">
+            <label for="sort" class="form-label">Sort by</label>
+            <select id="sort" name="sort" class="form-select">
+                <option value="NameAscending" selected="@(filter.Sort == PlaceSort.NameAscending)">Name A-Z</option>
+                <option value="NameDescending" selected="@(filter.Sort == PlaceSort.NameDescending)">Name Z-A</option>
+                <option value="HighestRated" selected="@(filter.Sort == PlaceSort.HighestRated)">Highest rated</option>
+                <option value="MostReviewed" selected="@(filter.Sort == PlaceSort.MostReviewed)">Most reviewed</option>
+            </select>
+        </div>
+        <div class="col-12 d-md-none">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#moreFilters" aria-expanded="@(hasMoreFilters ? "true" : "false")" aria-controls="moreFilters">More filters</button>
+        </div>
+        <div id="moreFilters" class="col-12 collapse d-md-block @(hasMoreFilters ? "show" : null)">
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <label for="minRating" class="form-label">Minimum rating</label>
+                    <select id="minRating" name="minRating" class="form-select">
+                        <option value="">Any</option>
+                        @foreach (var option in StudyPlaceFilter.MinRatingOptions)
+                        {
+                            var value = option.ToString(CultureInfo.InvariantCulture);
+                            <option value="@value" selected="@(filter.MinRating == option)">@value+</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6 col-md-8 col-lg-9 d-flex flex-wrap gap-3 pb-1">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="wifi" name="wifi" value="true" checked="@filter.HasWifi" />
+                        <label class="form-check-label" for="wifi">Wi-Fi</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="outlets" name="outlets" value="true" checked="@filter.HasPowerOutlets" />
+                        <label class="form-check-label" for="outlets">Power outlets</label>
+                    </div>
+                    @if (isAuthenticated)
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="mine" name="mine" value="true" checked="@filter.MineOnly" />
+                            <label class="form-check-label" for="mine">My places</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="favorites" name="favorites" value="true" checked="@filter.FavoritesOnly" />
+                            <label class="form-check-label" for="favorites">Favorites</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Search</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+        </div>
     </div>
 </form>
 
 @if (Model.Places.Count == 0)
 {
-    if (Model.HasFilters)
+    if (filter.HasFilters)
     {
         <div class="alert alert-info">
             No study places match your search. <a asp-action="Index">Clear the filters</a> to see all places.
@@ -52,10 +104,7 @@
 }
 else
 {
-    @if (Model.HasFilters)
-    {
-        <p class="text-muted">@Model.Pagination.TotalItems @(Model.Pagination.TotalItems == 1 ? "place" : "places") found.</p>
-    }
+    <p class="text-muted">@Model.Pagination.TotalItems @(Model.Pagination.TotalItems == 1 ? "place" : "places") found.</p>
 
     <div class="table-responsive">
         <table class="table table-hover align-middle">

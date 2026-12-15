@@ -3,10 +3,11 @@ using StudySpot.ViewModels.StudyPlaces;
 
 namespace StudySpot.Services;
 
-// A null userId stands for an anonymous visitor, who can only see public places.
+// A null userId stands for an anonymous visitor, who can only see public places
+// and has no places or favorites of their own.
 public interface IStudyPlaceService
 {
-    Task<PagedResult<StudyPlaceListItemViewModel>> GetPageAsync(string? search, int? placeTypeId, string? userId, int page);
+    Task<PagedResult<StudyPlaceListItemViewModel>> GetPageAsync(StudyPlaceFilter filter, string? userId, int page);
 
     Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id, string? userId);
 

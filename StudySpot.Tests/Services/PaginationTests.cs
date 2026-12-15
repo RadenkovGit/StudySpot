@@ -1,6 +1,7 @@
 using StudySpot.Data;
 using StudySpot.Services;
 using StudySpot.Tests.Infrastructure;
+using StudySpot.ViewModels.StudyPlaces;
 using static StudySpot.Tests.Infrastructure.TestDatabase;
 
 namespace StudySpot.Tests.Services;
@@ -43,7 +44,7 @@ public class PaginationTests
             database.AddPlace($"Place {number:00}");
         }
 
-        var result = await places.GetPageAsync(null, null, UserA, page);
+        var result = await places.GetPageAsync(new StudyPlaceFilter(), UserA, page);
 
         using (Assert.EnterMultipleScope())
         {
@@ -60,7 +61,7 @@ public class PaginationTests
     [Test]
     public async Task EmptyLists_HaveNoItemsOnTheirOnlyPage()
     {
-        var placePage = await places.GetPageAsync(null, null, UserA, 3);
+        var placePage = await places.GetPageAsync(new StudyPlaceFilter(), UserA, 3);
         var sessionPage = await sessions.GetHistoryAsync(null, UserA, 3);
 
         using (Assert.EnterMultipleScope())
@@ -84,7 +85,7 @@ public class PaginationTests
             database.AddPlace($"Place {number:00}");
         }
 
-        var result = await places.GetPageAsync(null, null, UserA, lastPage);
+        var result = await places.GetPageAsync(new StudyPlaceFilter(), UserA, lastPage);
 
         using (Assert.EnterMultipleScope())
         {
@@ -101,8 +102,8 @@ public class PaginationTests
             database.AddPlace("Reading room", id: id);
         }
 
-        var first = await places.GetPageAsync(null, null, UserA, 1);
-        var second = await places.GetPageAsync(null, null, UserA, 2);
+        var first = await places.GetPageAsync(new StudyPlaceFilter(), UserA, 1);
+        var second = await places.GetPageAsync(new StudyPlaceFilter(), UserA, 2);
 
         Assert.That(first.Items.Concat(second.Items).Select(p => p.Id), Is.EqualTo(Enumerable.Range(101, 15)));
     }
@@ -127,8 +128,8 @@ public class PaginationTests
         database.AddPlace("Loud library", isPublic: true);
 
         // The library of user A is public as well, so anonymous visitors find it only without the search.
-        var result = await places.GetPageAsync("Quiet", LibraryTypeId, userId, 2);
-        var everyMatch = (await places.GetPageAsync("Quiet", LibraryTypeId, userId, 1)).Items.Concat(result.Items);
+        var result = await places.GetPageAsync(new StudyPlaceFilter { Search = "Quiet", PlaceTypeId = LibraryTypeId }, userId, 2);
+        var everyMatch = (await places.GetPageAsync(new StudyPlaceFilter { Search = "Quiet", PlaceTypeId = LibraryTypeId }, userId, 1)).Items.Concat(result.Items);
 
         using (Assert.EnterMultipleScope())
         {
@@ -145,7 +146,7 @@ public class PaginationTests
     {
         database.AddPlace("Atrium");
 
-        var result = await places.GetPageAsync(new string('a', 500), null, UserA, 4);
+        var result = await places.GetPageAsync(new StudyPlaceFilter { Search = new string('a', 500) }, UserA, 4);
 
         using (Assert.EnterMultipleScope())
         {
@@ -174,7 +175,7 @@ public class PaginationTests
             database.AddSession(place.Id, FirstDay.AddDays(day));
         }
 
-        var placePage = await places.GetPageAsync(null, null, UserA, requested);
+        var placePage = await places.GetPageAsync(new StudyPlaceFilter(), UserA, requested);
         var sessionPage = await sessions.GetHistoryAsync(null, UserA, requested);
 
         using (Assert.EnterMultipleScope())
@@ -286,9 +287,9 @@ public class PaginationTests
             database.AddPlace($"Place {number:00}");
         }
 
-        var last = (await places.GetPageAsync(null, null, UserA, 2)).Items.Single();
+        var last = (await places.GetPageAsync(new StudyPlaceFilter(), UserA, 2)).Items.Single();
         await places.DeleteAsync(last.Id, UserA);
-        var result = await places.GetPageAsync(null, null, UserA, 2);
+        var result = await places.GetPageAsync(new StudyPlaceFilter(), UserA, 2);
 
         using (Assert.EnterMultipleScope())
         {

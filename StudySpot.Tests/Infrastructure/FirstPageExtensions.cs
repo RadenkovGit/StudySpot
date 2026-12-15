@@ -9,7 +9,7 @@ public static class FirstPageExtensions
 {
     public static async Task<IReadOnlyList<StudyPlaceListItemViewModel>> GetAllAsync(
         this IStudyPlaceService service, string? search, int? placeTypeId, string? userId)
-        => (await service.GetPageAsync(search, placeTypeId, userId, 1)).Items;
+        => (await service.GetPageAsync(new StudyPlaceFilter { Search = search, PlaceTypeId = placeTypeId }, userId, 1)).Items;
 
     public static async Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(
         this IStudySessionService service, int? placeId, string userId)

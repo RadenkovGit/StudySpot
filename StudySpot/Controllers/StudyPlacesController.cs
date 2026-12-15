@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using StudySpot.Common;
 using StudySpot.Services;
@@ -27,42 +28,42 @@ public class StudyPlacesController : Controller
     }
 
     [AllowAnonymous]
-    public async Task<IActionResult> Index(string? search, int? typeId, string? page)
+    public async Task<IActionResult> Index(StudyPlaceFilter filter, string? page)
     {
         // A malformed or unknown type id is an error, not something to ignore silently.
-        if (!ModelState.IsValid)
+        // Any other filter that is not understood keeps its default.
+        if (ModelState.GetValidationState("typeId") == ModelValidationState.Invalid)
         {
             return NotFound();
         }
 
         var placeTypes = await studyPlaceService.GetPlaceTypesAsync();
 
-        if (typeId.HasValue && placeTypes.All(t => t.Id != typeId.Value))
+        if (filter.PlaceTypeId.HasValue && placeTypes.All(t => t.Id != filter.PlaceTypeId.Value))
         {
             return NotFound();
         }
 
-        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        filter.Normalize(User.Identity?.IsAuthenticated == true);
 
-        var result = await studyPlaceService.GetPageAsync(
-            search, typeId, User.GetUserId(), PaginationViewModel.ParsePage(page));
+        var result = await studyPlaceService.GetPageAsync(filter, User.GetUserId(), PaginationViewModel.ParsePage(page));
 
-        if (search != null)
-        {
-            result.Pagination.RouteValues["search"] = search;
-        }
-
-        if (typeId.HasValue)
-        {
-            result.Pagination.RouteValues["typeId"] = typeId.Value.ToString(CultureInfo.InvariantCulture);
-        }
+        // The links to the other pages keep the filters and the order, but not the values that are the defaults.
+        var routeValues = result.Pagination.RouteValues;
+        AddRouteValue(routeValues, "search", filter.Search);
+        AddRouteValue(routeValues, "typeId", filter.PlaceTypeId?.ToString(CultureInfo.InvariantCulture));
+        AddRouteValue(routeValues, "wifi", filter.HasWifi ? "true" : null);
+        AddRouteValue(routeValues, "outlets", filter.HasPowerOutlets ? "true" : null);
+        AddRouteValue(routeValues, "minRating", filter.MinRating?.ToString(CultureInfo.InvariantCulture));
+        AddRouteValue(routeValues, "mine", filter.MineOnly ? "true" : null);
+        AddRouteValue(routeValues, "favorites", filter.FavoritesOnly ? "true" : null);
+        AddRouteValue(routeValues, "sort", filter.Sort == PlaceSort.NameAscending ? null : filter.Sort.ToString());
 
         var model = new StudyPlaceIndexViewModel
         {
-            Search = search,
-            PlaceTypeId = typeId,
+            Filter = filter,
             PlaceTypes = placeTypes
-                .Select(t => new SelectListItem(t.Name, t.Id.ToString(), t.Id == typeId))
+                .Select(t => new SelectListItem(t.Name, t.Id.ToString(), t.Id == filter.PlaceTypeId))
                 .ToList(),
             Places = result.Items,
             Pagination = result.Pagination
@@ -236,5 +237,13 @@ public class StudyPlacesController : Controller
         model.PlaceTypes = placeTypes
             .Select(t => new SelectListItem(t.Name, t.Id.ToString(), t.Id == model.PlaceTypeId))
             .ToList();
+    }
+
+    private static void AddRouteValue(Dictionary<string, string> routeValues, string name, string? value)
+    {
+        if (value != null)
+        {
+            routeValues[name] = value;
+        }
     }
 }

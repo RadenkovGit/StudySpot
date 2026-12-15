@@ -17,13 +17,14 @@ public class StudyPlaceService : IStudyPlaceService
         this.context = context;
     }
 
-    public async Task<PagedResult<StudyPlaceListItemViewModel>> GetPageAsync(string? search, int? placeTypeId, string? userId, int page)
+    public async Task<PagedResult<StudyPlaceListItemViewModel>> GetPageAsync(StudyPlaceFilter filter, string? userId, int page)
     {
+        // The visibility rules come first, so no filter or sort order can bring back a hidden place.
         var query = context.StudyPlaces.AsNoTracking().VisibleTo(userId);
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (!string.IsNullOrWhiteSpace(filter.Search))
         {
-            var term = search.Trim();
+            var term = filter.Search.Trim();
 
             // No name or location is this long, and a longer term would exceed the SQL parameter size.
             if (term.Length > Math.Max(PlaceNameMaxLength, PlaceLocationMaxLength))
@@ -36,17 +37,43 @@ public class StudyPlaceService : IStudyPlaceService
             query = query.Where(p => p.Name.Contains(term) || p.Location.Contains(term));
         }
 
-        if (placeTypeId.HasValue)
+        if (filter.PlaceTypeId.HasValue)
         {
-            query = query.Where(p => p.PlaceTypeId == placeTypeId.Value);
+            query = query.Where(p => p.PlaceTypeId == filter.PlaceTypeId.Value);
+        }
+
+        if (filter.HasWifi)
+        {
+            query = query.Where(p => p.HasWifi);
+        }
+
+        if (filter.HasPowerOutlets)
+        {
+            query = query.Where(p => p.HasPowerOutlets);
+        }
+
+        // A place without reviews has no average, so the comparison is never true for it.
+        if (filter.MinRating.HasValue)
+        {
+            var minRating = filter.MinRating.Value;
+            query = query.Where(p => p.Reviews.Average(r => (double?)r.Rating) >= minRating);
+        }
+
+        // An anonymous visitor has neither places nor favorites, and the user always comes from the sign-in.
+        if (userId != null && filter.MineOnly)
+        {
+            query = query.OwnedBy(userId);
+        }
+
+        if (userId != null && filter.FavoritesOnly)
+        {
+            query = query.Where(p => p.Favorites.Any(f => f.UserId == userId));
         }
 
         // Counted after the visibility rules and the filters, so hidden places are never included.
         var pagination = new PaginationViewModel(page, PageSize, await query.CountAsync());
 
-        var places = await query
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
+        var places = await Sort(query, filter.Sort)
             .Skip(pagination.Skip)
             .Take(pagination.PageSize)
             .Select(p => new StudyPlaceListItemViewModel
@@ -65,6 +92,23 @@ public class StudyPlaceService : IStudyPlaceService
 
         return new PagedResult<StudyPlaceListItemViewModel>(places, pagination);
     }
+
+    // The name and the id come last in every order, so places with equal values never change position between pages.
+    // A place without reviews has no average. The databases put such a value last in a descending order.
+    private static IOrderedQueryable<StudyPlace> Sort(IQueryable<StudyPlace> query, PlaceSort sort) => sort switch
+    {
+        PlaceSort.NameDescending => query.OrderByDescending(p => p.Name).ThenBy(p => p.Id),
+        PlaceSort.HighestRated => query
+            .OrderByDescending(p => p.Reviews.Average(r => (double?)r.Rating))
+            .ThenByDescending(p => p.Reviews.Count)
+            .ThenBy(p => p.Name)
+            .ThenBy(p => p.Id),
+        PlaceSort.MostReviewed => query
+            .OrderByDescending(p => p.Reviews.Count)
+            .ThenBy(p => p.Name)
+            .ThenBy(p => p.Id),
+        _ => query.OrderBy(p => p.Name).ThenBy(p => p.Id)
+    };
 
     public async Task<StudyPlaceDetailsViewModel?> GetDetailsAsync(int id, string? userId)
     {

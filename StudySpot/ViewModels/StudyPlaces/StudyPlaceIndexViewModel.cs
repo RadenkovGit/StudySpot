@@ -5,11 +5,7 @@ namespace StudySpot.ViewModels.StudyPlaces;
 
 public class StudyPlaceIndexViewModel
 {
-    public string? Search { get; set; }
-
-    public int? PlaceTypeId { get; set; }
-
-    public bool HasFilters => !string.IsNullOrWhiteSpace(Search) || PlaceTypeId.HasValue;
+    public StudyPlaceFilter Filter { get; set; } = new();
 
     public IEnumerable<SelectListItem> PlaceTypes { get; set; } = new List<SelectListItem>();
 
