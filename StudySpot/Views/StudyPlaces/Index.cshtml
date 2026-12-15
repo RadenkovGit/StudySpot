@@ -1,3 +1,4 @@
+@using System.Globalization
 @model StudyPlaceIndexViewModel
 
 @{
@@ -65,12 +66,16 @@ else
                     <th class="d-none d-md-table-cell">Location</th>
                     <th class="d-none d-sm-table-cell text-nowrap">Wi-Fi</th>
                     <th class="d-none d-sm-table-cell">Power outlets</th>
+                    <th class="d-none d-md-table-cell">Rating</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var place in Model.Places)
                 {
+                    var rating = place.AverageRating == null
+                        ? "No reviews"
+                        : $"{place.AverageRating.Value.ToString("0.0", CultureInfo.InvariantCulture)} / {ValidationConstants.ReviewMaxRating} ({place.ReviewsCount})";
                     <tr>
                         <td class="text-break">
                             @place.Name
@@ -82,11 +87,13 @@ else
                             <div class="d-sm-none small text-muted">
                                 Wi-Fi: @(place.HasWifi ? "yes" : "no") &middot; Power outlets: @(place.HasPowerOutlets ? "yes" : "no")
                             </div>
+                            <div class="d-md-none small text-muted">Rating: @rating</div>
                         </td>
                         <td>@place.PlaceTypeName</td>
                         <td class="d-none d-md-table-cell text-break">@place.Location</td>
                         <td class="d-none d-sm-table-cell">@(place.HasWifi ? "Yes" : "No")</td>
                         <td class="d-none d-sm-table-cell">@(place.HasPowerOutlets ? "Yes" : "No")</td>
+                        <td class="d-none d-md-table-cell text-nowrap">@rating</td>
                         <td class="text-end">
                             <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@place.Id">Details</a>
                         </td>

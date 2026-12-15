@@ -13,4 +13,6 @@ public class StudyPlaceDeleteViewModel
     public int SessionsCount { get; set; }
 
     public bool IsUsedByOthers { get; set; }
+
+    public bool HasReviews { get; set; }
 }

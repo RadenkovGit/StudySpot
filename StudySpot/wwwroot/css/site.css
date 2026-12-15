@@ -63,3 +63,8 @@ body {
 .account-name {
   max-width: 16rem;
 }
+
+/* Keeps the line breaks that a user typed. */
+.multiline-text {
+  white-space: pre-line;
+}

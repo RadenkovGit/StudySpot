@@ -1,3 +1,5 @@
+using StudySpot.ViewModels.Reviews;
+
 namespace StudySpot.ViewModels.StudyPlaces;
 
 public class StudyPlaceDetailsViewModel
@@ -26,4 +28,7 @@ public class StudyPlaceDetailsViewModel
     public int SessionsCount { get; set; }
 
     public int TotalMinutes { get; set; }
+
+    // Null for a private place, which cannot be reviewed.
+    public PlaceReviewsViewModel? Reviews { get; set; }
 }

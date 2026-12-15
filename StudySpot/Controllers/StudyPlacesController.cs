@@ -14,11 +14,16 @@ public class StudyPlacesController : Controller
 {
     private readonly IStudyPlaceService studyPlaceService;
     private readonly IFavoriteService favoriteService;
+    private readonly IReviewService reviewService;
 
-    public StudyPlacesController(IStudyPlaceService studyPlaceService, IFavoriteService favoriteService)
+    public StudyPlacesController(
+        IStudyPlaceService studyPlaceService,
+        IFavoriteService favoriteService,
+        IReviewService reviewService)
     {
         this.studyPlaceService = studyPlaceService;
         this.favoriteService = favoriteService;
+        this.reviewService = reviewService;
     }
 
     [AllowAnonymous]
@@ -67,7 +72,7 @@ public class StudyPlacesController : Controller
     }
 
     [AllowAnonymous]
-    public async Task<IActionResult> Details(int id)
+    public async Task<IActionResult> Details(int id, string? page)
     {
         var userId = User.GetUserId();
         var place = await studyPlaceService.GetDetailsAsync(id, userId);
@@ -78,6 +83,14 @@ public class StudyPlacesController : Controller
         }
 
         place.IsFavorite = userId != null && await favoriteService.IsFavoriteAsync(id, userId);
+
+        if (place.IsPublic)
+        {
+            place.Reviews = await reviewService.GetForPlaceAsync(id, userId, PaginationViewModel.ParsePage(page));
+            place.Reviews.Pagination.Action = nameof(Details);
+            place.Reviews.Pagination.Fragment = "reviews";
+            place.Reviews.Pagination.RouteValues["id"] = id.ToString(CultureInfo.InvariantCulture);
+        }
 
         return View(place);
     }
@@ -152,11 +165,13 @@ public class StudyPlacesController : Controller
             return NotFound();
         }
 
-        if (result == StudyPlaceChangeResult.UsedByOthers)
+        if (result is StudyPlaceChangeResult.UsedByOthers or StudyPlaceChangeResult.Reviewed)
         {
+            var reason = result == StudyPlaceChangeResult.Reviewed
+                ? "have reviewed it"
+                : "have recorded study sessions here";
             ModelState.AddModelError(
-                nameof(model.IsPublic),
-                "This place has to stay public because other users have recorded study sessions here.");
+                nameof(model.IsPublic), $"This place has to stay public because other users {reason}.");
             await LoadPlaceTypesAsync(model);
 
             return View(model);
@@ -192,7 +207,7 @@ public class StudyPlacesController : Controller
             return NotFound();
         }
 
-        if (result == StudyPlaceChangeResult.UsedByOthers)
+        if (result is StudyPlaceChangeResult.UsedByOthers or StudyPlaceChangeResult.Reviewed)
         {
             // The confirmation page explains why the place cannot be deleted.
             return await Delete(id);

@@ -14,4 +14,7 @@ public static class OwnershipExtensions
 
     public static IQueryable<StudySession> OwnedBy(this IQueryable<StudySession> sessions, string userId)
         => sessions.Where(s => s.OwnerId != null && s.OwnerId == userId);
+
+    public static IQueryable<Review> OwnedBy(this IQueryable<Review> reviews, string userId)
+        => reviews.Where(r => r.UserId == userId);
 }

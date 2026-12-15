@@ -15,4 +15,9 @@ public class StudyPlaceListItemViewModel
     public bool HasPowerOutlets { get; set; }
 
     public bool IsPublic { get; set; }
+
+    // Filled for the list of places only.
+    public int ReviewsCount { get; set; }
+
+    public double? AverageRating { get; set; }
 }

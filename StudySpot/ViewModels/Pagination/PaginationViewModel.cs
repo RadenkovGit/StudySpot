@@ -30,6 +30,11 @@ public class PaginationViewModel
     // How many records come before the current page.
     public int Skip => (CurrentPage - 1) * PageSize;
 
+    // The action of the current controller that shows the list, and the part of its page that holds it.
+    public string Action { get; set; } = "Index";
+
+    public string? Fragment { get; set; }
+
     // The query parameters, such as filters, that the page links have to keep.
     public Dictionary<string, string> RouteValues { get; } = new();
 

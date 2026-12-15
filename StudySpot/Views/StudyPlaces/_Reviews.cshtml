@@ -1,0 +1,62 @@
+@using System.Globalization
+@model PlaceReviewsViewModel
+
+<section id="reviews" class="mt-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h4 mb-1">Reviews</h2>
+            @if (Model.AverageRating != null)
+            {
+                <div class="text-muted">
+                    Average rating: <strong>@Model.AverageRating.Value.ToString("0.0", CultureInfo.InvariantCulture)</strong> / @ValidationConstants.ReviewMaxRating
+                    &middot; @Model.Pagination.TotalItems @(Model.Pagination.TotalItems == 1 ? "review" : "reviews")
+                </div>
+            }
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.CanReview)
+            {
+                <a class="btn btn-primary" asp-controller="Reviews" asp-action="Create" asp-route-placeId="@Model.StudyPlaceId">Add review</a>
+            }
+            @if (Model.UserReviewId != null)
+            {
+                <a class="btn btn-outline-primary" asp-controller="Reviews" asp-action="Edit" asp-route-id="@Model.UserReviewId">Edit your review</a>
+                <a class="btn btn-outline-danger" asp-controller="Reviews" asp-action="Delete" asp-route-id="@Model.UserReviewId">Delete your review</a>
+            }
+        </div>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="alert alert-info">This place has no reviews yet.</div>
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var review in Model.Items)
+            {
+                <li class="list-group-item">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <strong>Rating: @review.Rating / @ValidationConstants.ReviewMaxRating</strong>
+                            @if (review.IsOwn)
+                            {
+                                <span class="badge text-bg-primary ms-1">Your review</span>
+                            }
+                        </div>
+                        <small class="text-muted">
+                            @review.CreatedOnUtc.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                            @if (review.ModifiedOnUtc != null)
+                            {
+                                <text>(edited @review.ModifiedOnUtc.Value.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))</text>
+                            }
+                        </small>
+                    </div>
+                    <div class="mt-1 text-break multiline-text">@review.Comment</div>
+                </li>
+            }
+        </ul>
+
+        <partial name="_Pagination" model="Model.Pagination" />
+    }
+</section>

@@ -4,5 +4,6 @@ public enum StudyPlaceChangeResult
 {
     Success,
     NotFound,
-    UsedByOthers
+    UsedByOthers,
+    Reviewed
 }

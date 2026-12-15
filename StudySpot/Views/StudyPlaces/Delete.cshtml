@@ -2,6 +2,7 @@
 
 @{
     ViewData["Title"] = "Delete study place";
+    var canDelete = !Model.IsUsedByOthers && !Model.HasReviews;
 }
 
 <h1 class="mb-4">Delete study place</h1>
@@ -12,7 +13,13 @@
         This place cannot be deleted because it also holds study sessions that are not yours.
     </div>
 }
-else
+@if (Model.HasReviews)
+{
+    <div class="alert alert-warning">
+        This place cannot be deleted because other users have reviewed it.
+    </div>
+}
+@if (canDelete)
 {
     <div class="alert alert-danger">
         <p class="mb-1">Are you sure you want to delete this study place?</p>
@@ -45,7 +52,7 @@ else
 </dl>
 
 <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2">
-    @if (!Model.IsUsedByOthers)
+    @if (canDelete)
     {
         <button type="submit" class="btn btn-danger">Delete</button>
     }

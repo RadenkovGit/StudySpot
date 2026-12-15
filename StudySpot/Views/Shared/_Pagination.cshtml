@@ -3,6 +3,9 @@
 @functions {
     private Dictionary<string, string> RouteFor(int page)
         => new(Model.RouteValues) { ["page"] = page.ToString() };
+
+    private string? LinkTo(int page)
+        => Url.Action(Model.Action, null, RouteFor(page), null, null, Model.Fragment);
 }
 
 @if (Model.TotalPages > 1)
@@ -12,7 +15,7 @@
             <li class="page-item @(Model.HasPreviousPage ? null : "disabled")">
                 @if (Model.HasPreviousPage)
                 {
-                    <a class="page-link" asp-action="Index" asp-all-route-data="RouteFor(Model.CurrentPage - 1)" aria-label="Previous page">
+                    <a class="page-link" aria-label="Previous page" href="@LinkTo(Model.CurrentPage - 1)">
                         <span aria-hidden="true">&laquo;</span><span class="d-none d-sm-inline"> Previous</span>
                     </a>
                 }
@@ -40,14 +43,14 @@
                 else
                 {
                     <li class="page-item">
-                        <a class="page-link" asp-action="Index" asp-all-route-data="RouteFor(number.Value)" aria-label="Page @number">@number</a>
+                        <a class="page-link" aria-label="Page @number" href="@LinkTo(number.Value)">@number</a>
                     </li>
                 }
             }
             <li class="page-item @(Model.HasNextPage ? null : "disabled")">
                 @if (Model.HasNextPage)
                 {
-                    <a class="page-link" asp-action="Index" asp-all-route-data="RouteFor(Model.CurrentPage + 1)" aria-label="Next page">
+                    <a class="page-link" aria-label="Next page" href="@LinkTo(Model.CurrentPage + 1)">
                         <span class="d-none d-sm-inline">Next </span><span aria-hidden="true">&raquo;</span>
                     </a>
                 }

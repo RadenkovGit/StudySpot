@@ -71,6 +71,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddSingleton<LoginConcurrencyLimiter>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IFavoriteService, FavoriteService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IStudyPlaceService, StudyPlaceService>();
 builder.Services.AddScoped<IStudySessionService, StudySessionService>();
 

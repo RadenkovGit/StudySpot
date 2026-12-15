@@ -49,3 +49,8 @@
     }
     <a class="btn btn-outline-secondary" asp-action="Index">Back to places</a>
 </div>
+
+@if (Model.Reviews != null)
+{
+    <partial name="_Reviews" model="Model.Reviews" />
+}

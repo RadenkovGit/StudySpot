@@ -57,7 +57,9 @@ public class StudyPlaceService : IStudyPlaceService
                 PlaceTypeName = p.PlaceType.Name,
                 HasWifi = p.HasWifi,
                 HasPowerOutlets = p.HasPowerOutlets,
-                IsPublic = p.IsPublic
+                IsPublic = p.IsPublic,
+                ReviewsCount = p.Reviews.Count,
+                AverageRating = p.Reviews.Average(r => (double?)r.Rating)
             })
             .ToListAsync();
 
@@ -172,18 +174,22 @@ public class StudyPlaceService : IStudyPlaceService
             return StudyPlaceChangeResult.NotFound;
         }
 
-        var hidesPlaceFromOthers = !model.IsPublic && await context.StudySessions
-            .AnyAsync(s => s.StudyPlaceId == model.Id && s.OwnerId != null && s.OwnerId != userId);
-
-        if (hidesPlaceFromOthers)
-        {
-            // Leaving without a commit rolls the update back.
-            return StudyPlaceChangeResult.UsedByOthers;
-        }
-
-        // Others can no longer see a private place, so it leaves their favorites too.
         if (!model.IsPublic)
         {
+            // Leaving without a commit rolls the update back.
+            if (await context.StudySessions
+                .AnyAsync(s => s.StudyPlaceId == model.Id && s.OwnerId != null && s.OwnerId != userId))
+            {
+                return StudyPlaceChangeResult.UsedByOthers;
+            }
+
+            // The owner cannot review the place, so every review is someone else's.
+            if (await context.Reviews.AnyAsync(r => r.StudyPlaceId == model.Id))
+            {
+                return StudyPlaceChangeResult.Reviewed;
+            }
+
+            // Others can no longer see a private place, so it leaves their favorites too.
             await context.Favorites
                 .Where(f => f.StudyPlaceId == model.Id && f.UserId != userId)
                 .ExecuteDeleteAsync();
@@ -207,7 +213,8 @@ public class StudyPlaceService : IStudyPlaceService
                 Location = p.Location,
                 PlaceTypeName = p.PlaceType.Name,
                 SessionsCount = p.StudySessions.Count(s => s.OwnerId == userId),
-                IsUsedByOthers = p.StudySessions.Any(s => s.OwnerId != userId)
+                IsUsedByOthers = p.StudySessions.Any(s => s.OwnerId != userId),
+                HasReviews = p.Reviews.Any()
             })
             .FirstOrDefaultAsync();
     }
@@ -230,6 +237,11 @@ public class StudyPlaceService : IStudyPlaceService
         if (await context.StudySessions.AnyAsync(s => s.StudyPlaceId == id && s.OwnerId != userId))
         {
             return StudyPlaceChangeResult.UsedByOthers;
+        }
+
+        if (await context.Reviews.AnyAsync(r => r.StudyPlaceId == id))
+        {
+            return StudyPlaceChangeResult.Reviewed;
         }
 
         await context.StudySessions.OwnedBy(userId).Where(s => s.StudyPlaceId == id).ExecuteDeleteAsync();

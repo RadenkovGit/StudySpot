@@ -2,7 +2,7 @@
     var controllerName = ViewContext.RouteData.Values["controller"]?.ToString();
     var actionName = ViewContext.RouteData.Values["action"]?.ToString();
     var isHome = controllerName == "Home" && actionName == "Index";
-    var isPlaces = controllerName == "StudyPlaces";
+    var isPlaces = controllerName is "StudyPlaces" or "Reviews";
     var isSessions = controllerName == "StudySessions";
     var isFavorites = controllerName == "Favorites";
 }

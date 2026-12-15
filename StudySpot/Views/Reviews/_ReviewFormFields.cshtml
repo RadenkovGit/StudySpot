@@ -1,0 +1,19 @@
+@model ReviewFormViewModel
+
+<div class="mb-3">
+    <label asp-for="Rating" class="form-label"></label>
+    <select asp-for="Rating" class="form-select">
+        <option value="">Select a rating...</option>
+        @for (var rating = ValidationConstants.ReviewMaxRating; rating >= ValidationConstants.ReviewMinRating; rating--)
+        {
+            <option value="@rating">@rating</option>
+        }
+    </select>
+    <span asp-validation-for="Rating" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Comment" class="form-label"></label>
+    <textarea asp-for="Comment" class="form-control" rows="4" data-val-trimmedlength="true" data-val-trimmedlength-min="@ValidationConstants.ReviewCommentMinLength" data-val-trimmedlength-max="@ValidationConstants.ReviewCommentMaxLength"></textarea>
+    <span asp-validation-for="Comment" class="text-danger"></span>
+</div>

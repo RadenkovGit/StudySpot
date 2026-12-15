@@ -9,4 +9,6 @@ public class ApplicationUser : IdentityUser
     public ICollection<StudySession> StudySessions { get; set; } = new List<StudySession>();
 
     public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
 }

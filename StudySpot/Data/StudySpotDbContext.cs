@@ -20,6 +20,8 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Favorite> Favorites { get; set; } = null!;
 
+    public DbSet<Review> Reviews { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -74,6 +76,36 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(u => u.Favorites)
                 .HasForeignKey(f => f.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // DATALENGTH counts two bytes for each character as .NET counts them, whatever the collation.
+        // The SQLite database of the tests only has LENGTH.
+        var commentLengthCheck = Database.IsSqlServer()
+            ? $"DATALENGTH(TRIM([Comment])) >= {ReviewCommentMinLength * 2}"
+            : $"LENGTH(TRIM([Comment])) >= {ReviewCommentMinLength}";
+
+        builder.Entity<Review>(entity =>
+        {
+            entity.HasIndex(r => new { r.UserId, r.StudyPlaceId })
+                .IsUnique();
+
+            // Never a cascade: a review belongs to its author, not to the owner of the place.
+            entity.HasOne(r => r.StudyPlace)
+                .WithMany(p => p.Reviews)
+                .HasForeignKey(r => r.StudyPlaceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(r => r.User)
+                .WithMany(u => u.Reviews)
+                .HasForeignKey(r => r.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Reviews_Rating", $"[Rating] BETWEEN {ReviewMinRating} AND {ReviewMaxRating}");
+
+                t.HasCheckConstraint("CK_Reviews_Comment", commentLengthCheck);
+            });
         });
 
         builder.Entity<PlaceType>().HasData(SeedData.PlaceTypes);
