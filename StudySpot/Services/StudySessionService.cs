@@ -71,21 +71,36 @@ public class StudySessionService : IStudySessionService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<PagedResult<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId, int page)
+    public async Task<StudySessionHistoryViewModel> GetHistoryAsync(StudySessionFilter filter, string userId, int page)
     {
+        // The owner comes first, so neither the filters nor the totals can reach the sessions of others.
         var query = context.StudySessions.AsNoTracking().OwnedBy(userId);
 
-        if (placeId.HasValue)
+        if (filter.PlaceId.HasValue)
         {
-            query = query.Where(s => s.StudyPlaceId == placeId.Value);
+            query = query.Where(s => s.StudyPlaceId == filter.PlaceId.Value);
         }
 
-        // Only the user's own sessions are counted.
-        var pagination = new PaginationViewModel(page, PageSize, await query.CountAsync());
+        if (filter.From.HasValue)
+        {
+            query = query.Where(s => s.Date >= filter.From.Value);
+        }
 
-        var sessions = await query
-            .OrderByDescending(s => s.Date)
-            .ThenByDescending(s => s.Id)
+        if (filter.To.HasValue)
+        {
+            query = query.Where(s => s.Date <= filter.To.Value);
+        }
+
+        // One query for the count and the total of all matching sessions, not only the ones on this page.
+        var totals = await query
+            .GroupBy(s => 1)
+            .Select(g => new { Count = g.Count(), Minutes = g.Sum(s => (long)s.DurationMinutes) })
+            .FirstOrDefaultAsync();
+
+        var totalSessions = totals?.Count ?? 0;
+        var pagination = new PaginationViewModel(page, PageSize, totalSessions);
+
+        var sessions = await Sort(query, filter.Sort)
             .Skip(pagination.Skip)
             .Take(pagination.PageSize)
             .Select(s => new StudySessionListItemViewModel
@@ -99,7 +114,19 @@ public class StudySessionService : IStudySessionService
             })
             .ToListAsync();
 
-        return new PagedResult<StudySessionListItemViewModel>(sessions, pagination);
+        // Without matches it is only worth asking whether the filters or the user's history is empty.
+        var hasSessions = totalSessions > 0
+            || (filter.HasFilters && await context.StudySessions.OwnedBy(userId).AnyAsync());
+
+        return new StudySessionHistoryViewModel
+        {
+            Filter = filter,
+            Sessions = sessions,
+            Pagination = pagination,
+            TotalSessions = totalSessions,
+            TotalMinutes = totals?.Minutes ?? 0,
+            HasSessions = hasSessions
+        };
     }
 
     public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId)
@@ -195,5 +222,17 @@ public class StudySessionService : IStudySessionService
             .ExecuteDeleteAsync();
 
         return deletedRows > 0;
+    }
+
+    // Equal values are ordered by date and id, so a page never repeats or skips a session.
+    private static IQueryable<StudySession> Sort(IQueryable<StudySession> query, SessionSort sort)
+    {
+        return sort switch
+        {
+            SessionSort.OldestFirst => query.OrderBy(s => s.Date).ThenBy(s => s.Id),
+            SessionSort.LongestDuration => query.OrderByDescending(s => s.DurationMinutes).ThenByDescending(s => s.Date).ThenByDescending(s => s.Id),
+            SessionSort.ShortestDuration => query.OrderBy(s => s.DurationMinutes).ThenByDescending(s => s.Date).ThenByDescending(s => s.Id),
+            _ => query.OrderByDescending(s => s.Date).ThenByDescending(s => s.Id)
+        };
     }
 }

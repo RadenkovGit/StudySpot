@@ -2,6 +2,7 @@ using StudySpot.Data;
 using StudySpot.Services;
 using StudySpot.Tests.Infrastructure;
 using StudySpot.ViewModels.StudyPlaces;
+using StudySpot.ViewModels.StudySessions;
 using static StudySpot.Tests.Infrastructure.TestDatabase;
 
 namespace StudySpot.Tests.Services;
@@ -62,14 +63,14 @@ public class PaginationTests
     public async Task EmptyLists_HaveNoItemsOnTheirOnlyPage()
     {
         var placePage = await places.GetPageAsync(new StudyPlaceFilter(), UserA, 3);
-        var sessionPage = await sessions.GetHistoryAsync(null, UserA, 3);
+        var sessionPage = await sessions.GetHistoryAsync(new StudySessionFilter(), UserA, 3);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(placePage.Items, Is.Empty);
             Assert.That(placePage.Pagination.TotalItems, Is.Zero);
             Assert.That(placePage.Pagination.CurrentPage, Is.EqualTo(1));
-            Assert.That(sessionPage.Items, Is.Empty);
+            Assert.That(sessionPage.Sessions, Is.Empty);
             Assert.That(sessionPage.Pagination.TotalItems, Is.Zero);
             Assert.That(sessionPage.Pagination.CurrentPage, Is.EqualTo(1));
         }
@@ -176,14 +177,14 @@ public class PaginationTests
         }
 
         var placePage = await places.GetPageAsync(new StudyPlaceFilter(), UserA, requested);
-        var sessionPage = await sessions.GetHistoryAsync(null, UserA, requested);
+        var sessionPage = await sessions.GetHistoryAsync(new StudySessionFilter(), UserA, requested);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(placePage.Pagination.CurrentPage, Is.EqualTo(page));
             Assert.That(placePage.Items, Has.Count.EqualTo(count));
             Assert.That(sessionPage.Pagination.CurrentPage, Is.EqualTo(page));
-            Assert.That(sessionPage.Items, Has.Count.EqualTo(count));
+            Assert.That(sessionPage.Sessions, Has.Count.EqualTo(count));
         }
     }
 
@@ -203,7 +204,7 @@ public class PaginationTests
 
         for (var page = 1; page <= 3; page++)
         {
-            all.AddRange((await sessions.GetHistoryAsync(null, UserA, page)).Items.Select(s => s.Id));
+            all.AddRange((await sessions.GetHistoryAsync(new StudySessionFilter(), UserA, page)).Sessions.Select(s => s.Id));
         }
 
         var expected = Enumerable.Range(201, 12).Reverse().Concat(Enumerable.Range(101, 12).Reverse());
@@ -223,15 +224,15 @@ public class PaginationTests
 
         database.AddSession(shared.Id, FirstDay, ownerId: null, notes: "without owner");
 
-        var first = await sessions.GetHistoryAsync(null, UserA, 1);
-        var last = await sessions.GetHistoryAsync(shared.Id, UserA, 2);
+        var first = await sessions.GetHistoryAsync(new StudySessionFilter(), UserA, 1);
+        var last = await sessions.GetHistoryAsync(new StudySessionFilter { PlaceId = shared.Id }, UserA, 2);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(first.Pagination.TotalItems, Is.EqualTo(12));
             Assert.That(last.Pagination.TotalItems, Is.EqualTo(12));
-            Assert.That(last.Items, Has.Count.EqualTo(2));
-            Assert.That(first.Items.Concat(last.Items).Select(s => s.Notes), Is.All.Null);
+            Assert.That(last.Sessions, Has.Count.EqualTo(2));
+            Assert.That(first.Sessions.Concat(last.Sessions).Select(s => s.Notes), Is.All.Null);
         }
     }
 
@@ -247,13 +248,13 @@ public class PaginationTests
             database.AddSession(cellar.Id, FirstDay.AddDays(day));
         }
 
-        var result = await sessions.GetHistoryAsync(atrium.Id, UserA, 2);
+        var result = await sessions.GetHistoryAsync(new StudySessionFilter { PlaceId = atrium.Id }, UserA, 2);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Pagination.TotalItems, Is.EqualTo(13));
-            Assert.That(result.Items, Has.Count.EqualTo(3));
-            Assert.That(result.Items.Select(s => s.StudyPlaceId), Is.All.EqualTo(atrium.Id));
+            Assert.That(result.Sessions, Has.Count.EqualTo(3));
+            Assert.That(result.Sessions.Select(s => s.StudyPlaceId), Is.All.EqualTo(atrium.Id));
         }
     }
 
@@ -267,15 +268,15 @@ public class PaginationTests
             database.AddSession(place.Id, FirstDay.AddDays(day));
         }
 
-        var oldest = (await sessions.GetHistoryAsync(null, UserA, 2)).Items.Single();
+        var oldest = (await sessions.GetHistoryAsync(new StudySessionFilter(), UserA, 2)).Sessions.Single();
         await sessions.DeleteAsync(oldest.Id, UserA);
-        var result = await sessions.GetHistoryAsync(null, UserA, 2);
+        var result = await sessions.GetHistoryAsync(new StudySessionFilter(), UserA, 2);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(result.Pagination.CurrentPage, Is.EqualTo(1));
             Assert.That(result.Pagination.TotalPages, Is.EqualTo(1));
-            Assert.That(result.Items, Has.Count.EqualTo(10));
+            Assert.That(result.Sessions, Has.Count.EqualTo(10));
         }
     }
 

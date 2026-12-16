@@ -1,11 +1,14 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Routing;
 using StudySpot.Common;
 using StudySpot.Services;
 using StudySpot.ViewModels.Pagination;
 using StudySpot.ViewModels.StudySessions;
+using static StudySpot.Common.PaginationConstants;
 using static StudySpot.Common.ValidationConstants;
 
 namespace StudySpot.Controllers;
@@ -21,18 +24,27 @@ public class StudySessionsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(int? placeId, string? page)
+    public async Task<IActionResult> Index(StudySessionFilter filter, string[]? sort, string? page)
     {
-        if (!ModelState.IsValid)
+        // A malformed place id is an error. Any other value that is not understood keeps its default.
+        if (ModelState.GetValidationState("placeId") == ModelValidationState.Invalid)
         {
             return NotFound();
         }
 
-        var model = new StudySessionHistoryViewModel { PlaceId = placeId };
+        filter.Sort = StudySessionFilter.ParseSort(sort);
+        ValidateDates(filter);
 
-        if (placeId.HasValue)
+        var model = new StudySessionHistoryViewModel
         {
-            model.PlaceName = await studySessionService.GetPlaceNameAsync(placeId.Value, UserId);
+            Filter = filter,
+            MinDate = FormatDate(SessionMinDate),
+            MaxDate = FormatDate(Today)
+        };
+
+        if (filter.PlaceId.HasValue)
+        {
+            model.PlaceName = await studySessionService.GetPlaceNameAsync(filter.PlaceId.Value, UserId);
 
             if (model.PlaceName == null)
             {
@@ -40,22 +52,37 @@ public class StudySessionsController : Controller
             }
         }
 
-        var result = await studySessionService.GetHistoryAsync(placeId, UserId, PaginationViewModel.ParsePage(page));
+        var places = await studySessionService.GetPlaceOptionsAsync(UserId);
+        model.Places = places
+            .Select(p => new SelectListItem(p.Name, p.Id.ToString(CultureInfo.InvariantCulture), p.Id == filter.PlaceId))
+            .ToList();
 
-        if (placeId.HasValue)
+        if (!ModelState.IsValid)
         {
-            result.Pagination.RouteValues["placeId"] = placeId.Value.ToString(CultureInfo.InvariantCulture);
+            // Nothing is listed until the dates are valid, so the totals cannot describe a different range.
+            model.HasSessions = true;
+            model.Pagination = new PaginationViewModel(1, PageSize, 0);
+
+            return View(model);
         }
 
-        model.Sessions = result.Items;
-        model.Pagination = result.Pagination;
+        var history = await studySessionService.GetHistoryAsync(filter, UserId, PaginationViewModel.ParsePage(page));
+        history.PlaceName = model.PlaceName;
+        history.Places = model.Places;
+        history.MinDate = model.MinDate;
+        history.MaxDate = model.MaxDate;
 
-        return View(model);
+        // The links to the other pages keep the filters and the order, but not the values that are the defaults.
+        foreach (var (name, value) in filter.ToRouteValues())
+        {
+            history.Pagination.RouteValues[name] = value;
+        }
+
+        return View(history);
     }
 
-    // placeId and page say where in the history the user came from.
     [HttpGet]
-    public async Task<IActionResult> Edit(int id, string? placeId, string? page)
+    public async Task<IActionResult> Edit(int id, string? placeId, string? from, string? to, string[]? sort, string? page)
     {
         var model = await studySessionService.GetForEditAsync(id, UserId);
 
@@ -65,14 +92,14 @@ public class StudySessionsController : Controller
         }
 
         await LoadFormDataAsync(model);
-        KeepHistoryPosition(placeId, page);
+        KeepHistoryPosition(StudySessionFilter.Parse(placeId, from, to, sort), page);
 
         return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit([FromRoute] int id, StudySessionEditViewModel model, string? placeId, string? page)
+    public async Task<IActionResult> Edit([FromRoute] int id, StudySessionEditViewModel model, string? placeId, string? from, string? to, string[]? sort, string? page)
     {
         if (await studySessionService.GetAsync(id, UserId) == null)
         {
@@ -99,24 +126,23 @@ public class StudySessionsController : Controller
             }
         }
 
+        var filter = StudySessionFilter.Parse(placeId, from, to, sort);
+
         if (!ModelState.IsValid)
         {
             await LoadFormDataAsync(model);
-            KeepHistoryPosition(placeId, page);
+            KeepHistoryPosition(filter, page);
 
             return View(model);
         }
 
-        var filter = ParsePlaceFilter(placeId);
-        TempData["SuccessMessage"] = filter.HasValue && filter != model.StudyPlaceId
-            ? "The study session was updated. It now belongs to another place, so this list no longer shows it."
-            : "The study session was updated.";
+        TempData["SuccessMessage"] = UpdatedMessage(filter, model);
 
-        return RedirectToHistory(placeId, page);
+        return RedirectToHistory(filter, page);
     }
 
     [HttpGet]
-    public async Task<IActionResult> Delete(int id, string? placeId, string? page)
+    public async Task<IActionResult> Delete(int id, string? placeId, string? from, string? to, string[]? sort, string? page)
     {
         var session = await studySessionService.GetAsync(id, UserId);
 
@@ -125,7 +151,7 @@ public class StudySessionsController : Controller
             return NotFound();
         }
 
-        KeepHistoryPosition(placeId, page);
+        KeepHistoryPosition(StudySessionFilter.Parse(placeId, from, to, sort), page);
 
         return View(session);
     }
@@ -133,7 +159,7 @@ public class StudySessionsController : Controller
     [HttpPost]
     [ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed([FromRoute] int id, string? placeId, string? page)
+    public async Task<IActionResult> DeleteConfirmed([FromRoute] int id, string? placeId, string? from, string? to, string[]? sort, string? page)
     {
         if (!await studySessionService.DeleteAsync(id, UserId))
         {
@@ -142,7 +168,7 @@ public class StudySessionsController : Controller
 
         TempData["SuccessMessage"] = "The study session was deleted.";
 
-        return RedirectToHistory(placeId, page);
+        return RedirectToHistory(StudySessionFilter.Parse(placeId, from, to, sort), page);
     }
 
     [HttpGet]
@@ -204,20 +230,71 @@ public class StudySessionsController : Controller
         }
     }
 
-    // Only two numbers are carried along, so a request cannot choose where it is sent afterwards.
-    private static int? ParsePlaceFilter(string? placeId) => int.TryParse(placeId, out var id) ? id : null;
-
     private static int ParseHistoryPage(string? page) => Math.Max(PaginationViewModel.ParsePage(page), 1);
 
-    private void KeepHistoryPosition(string? placeId, string? page)
+    // Only numbers, dates and the name of a sort are carried along, so a request cannot choose where it is sent afterwards.
+    private void KeepHistoryPosition(StudySessionFilter filter, string? page)
     {
-        ViewData["PlaceId"] = ParsePlaceFilter(placeId);
-        ViewData["Page"] = ParseHistoryPage(page);
+        var values = filter.ToRouteValues();
+        values["page"] = ParseHistoryPage(page).ToString(CultureInfo.InvariantCulture);
+        ViewData["HistoryRoute"] = values;
     }
 
     // A page that no longer exists is replaced by the history itself.
-    private RedirectToActionResult RedirectToHistory(string? placeId, string? page)
-        => RedirectToAction(nameof(Index), new { placeId = ParsePlaceFilter(placeId), page = ParseHistoryPage(page) });
+    private RedirectToActionResult RedirectToHistory(StudySessionFilter filter, string? page)
+    {
+        var values = filter.ToRouteValues();
+        values["page"] = ParseHistoryPage(page).ToString(CultureInfo.InvariantCulture);
+
+        return RedirectToAction(nameof(Index), new RouteValueDictionary(values.ToDictionary(v => v.Key, v => (object?)v.Value)));
+    }
+
+    private static string UpdatedMessage(StudySessionFilter filter, StudySessionEditViewModel model)
+    {
+        var otherPlace = filter.PlaceId.HasValue && filter.PlaceId != model.StudyPlaceId;
+        var otherDate = model.Date < filter.From || model.Date > filter.To;
+
+        var reason = (otherPlace, otherDate) switch
+        {
+            (true, true) => "It now belongs to another place and its date is outside the selected dates",
+            (true, false) => "It now belongs to another place",
+            (false, true) => "Its date is outside the selected dates",
+            _ => null
+        };
+
+        return reason == null
+            ? "The study session was updated."
+            : $"The study session was updated. {reason}, so this list no longer shows it.";
+    }
+
+    // The binder has already rejected values that are not dates, which only leaves their message to replace.
+    private void ValidateDates(StudySessionFilter filter)
+    {
+        ValidateBoundary("from", "From", filter.From);
+        ValidateBoundary("to", "To", filter.To);
+
+        if (ModelState.IsValid && filter.From > filter.To)
+        {
+            ModelState.AddModelError("to", "The To date cannot be earlier than the From date.");
+        }
+    }
+
+    private void ValidateBoundary(string key, string label, DateOnly? date)
+    {
+        if (ModelState.GetValidationState(key) == ModelValidationState.Invalid)
+        {
+            ModelState.Remove(key);
+            ModelState.AddModelError(key, $"The {label} date is not a valid date.");
+        }
+        else if (date > Today)
+        {
+            ModelState.AddModelError(key, $"The {label} date cannot be in the future.");
+        }
+        else if (date < SessionMinDate)
+        {
+            ModelState.AddModelError(key, $"The {label} date cannot be before {FormatDate(SessionMinDate)}.");
+        }
+    }
 
     private void ValidateDate(StudySessionFormViewModel model)
     {

@@ -13,5 +13,5 @@ public static class FirstPageExtensions
 
     public static async Task<IReadOnlyList<StudySessionListItemViewModel>> GetHistoryAsync(
         this IStudySessionService service, int? placeId, string userId)
-        => (await service.GetHistoryAsync(placeId, userId, 1)).Items;
+        => (await service.GetHistoryAsync(new StudySessionFilter { PlaceId = placeId }, userId, 1)).Sessions;
 }

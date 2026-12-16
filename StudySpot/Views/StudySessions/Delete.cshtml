@@ -1,6 +1,8 @@
 @model StudySessionListItemViewModel
 
 @{
+    var history = (Dictionary<string, string>)ViewData["HistoryRoute"]!;
+    var sessionRoute = new Dictionary<string, string>(history) { ["id"] = Model.Id.ToString() };
     ViewData["Title"] = "Delete study session";
 }
 
@@ -25,8 +27,8 @@
     <dd class="col-sm-9 text-break">@(string.IsNullOrWhiteSpace(Model.Notes) ? "No notes." : Model.Notes)</dd>
 </dl>
 
-<form asp-action="Delete" asp-route-id="@Model.Id" asp-route-placeId="@ViewData["PlaceId"]" asp-route-page="@ViewData["Page"]"
+<form asp-action="Delete" asp-all-route-data="sessionRoute"
       method="post" class="d-flex flex-wrap gap-2">
     <button type="submit" class="btn btn-danger">Delete</button>
-    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-placeId="@ViewData["PlaceId"]" asp-route-page="@ViewData["Page"]">Back to sessions</a>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-all-route-data="history">Back to sessions</a>
 </form>

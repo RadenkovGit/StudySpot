@@ -170,7 +170,7 @@ public class StudySessionsControllerTests
     [Test]
     public async Task Edit_WithValidValues_SavesUnderTheRouteIdAndReturnsToTheHistory()
     {
-        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), "1", "4");
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), "1", null, null, null, "4");
 
         var redirect = result as RedirectToActionResult;
         Assert.That(redirect, Is.Not.Null);
@@ -178,8 +178,8 @@ public class StudySessionsControllerTests
         {
             Assert.That(redirect.ActionName, Is.EqualTo("Index"));
             Assert.That(redirect.ControllerName, Is.Null);
-            Assert.That(redirect.RouteValues!["placeId"], Is.EqualTo(1));
-            Assert.That(redirect.RouteValues["page"], Is.EqualTo(4));
+            Assert.That(redirect.RouteValues!["placeId"], Is.EqualTo("1"));
+            Assert.That(redirect.RouteValues["page"], Is.EqualTo("4"));
             Assert.That(service.Updated.Select(m => m.Id), Is.EqualTo(new[] { StubStudySessionService.ExistingSessionId }));
             Assert.That(controller.TempData["SuccessMessage"], Is.EqualTo("The study session was updated."));
         }
@@ -188,7 +188,7 @@ public class StudySessionsControllerTests
     [TestCaseSource(nameof(RejectedDates))]
     public async Task Edit_WithDateOutsideTheRange_ShowsTheFormAgain(DateOnly date, string message)
     {
-        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(date), null, null);
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(date), null, null, null, null, null);
 
         using (Assert.EnterMultipleScope())
         {
@@ -201,7 +201,7 @@ public class StudySessionsControllerTests
     [Test]
     public async Task Edit_OfAMissingSession_ReturnsNotFoundBeforeValidating()
     {
-        var result = await controller.Edit(999, EditForm(Today.AddDays(1)), null, null);
+        var result = await controller.Edit(999, EditForm(Today.AddDays(1)), null, null, null, null, null);
 
         using (Assert.EnterMultipleScope())
         {
@@ -215,7 +215,7 @@ public class StudySessionsControllerTests
     {
         service.UpdateResult = StudySessionChangeResult.NotFound;
 
-        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), null, null);
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), null, null, null, null, null);
 
         Assert.That(result, Is.TypeOf<NotFoundResult>());
     }
@@ -225,7 +225,7 @@ public class StudySessionsControllerTests
     {
         service.UpdateResult = StudySessionChangeResult.PlaceUnavailable;
 
-        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), null, "2");
+        var result = await controller.Edit(StubStudySessionService.ExistingSessionId, EditForm(Today), null, null, null, null, "2");
 
         var model = (result as ViewResult)?.Model as StudySessionEditViewModel;
         Assert.That(model, Is.Not.Null);
@@ -233,7 +233,7 @@ public class StudySessionsControllerTests
         {
             Assert.That(model.Places.Select(p => p.Text), Is.EqualTo(new[] { "Atrium" }));
             Assert.That(Errors(nameof(StudySessionFormViewModel.StudyPlaceId)), Is.Not.Empty);
-            Assert.That(controller.ViewData["Page"], Is.EqualTo(2));
+            Assert.That(((Dictionary<string, string>)controller.ViewData["HistoryRoute"]!)["page"], Is.EqualTo("2"));
             Assert.That(controller.TempData["SuccessMessage"], Is.Null);
         }
     }

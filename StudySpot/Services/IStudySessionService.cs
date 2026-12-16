@@ -15,7 +15,8 @@ public interface IStudySessionService
 
     Task<string?> GetPlaceNameAsync(int placeId, string userId);
 
-    Task<PagedResult<StudySessionListItemViewModel>> GetHistoryAsync(int? placeId, string userId, int page);
+    // The page and the totals (all pages) of the user's sessions that match the filter.
+    Task<StudySessionHistoryViewModel> GetHistoryAsync(StudySessionFilter filter, string userId, int page);
 
     Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId);
 

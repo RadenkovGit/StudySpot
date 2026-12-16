@@ -1,43 +1,97 @@
 @model StudySessionHistoryViewModel
 
 @{
-    var isFiltered = Model.PlaceId.HasValue;
-    ViewData["Title"] = isFiltered ? $"Sessions - {Model.PlaceName}" : "Study sessions";
+    var filter = Model.Filter;
+    var isPlaceFiltered = filter.PlaceId.HasValue;
+    var hasErrors = !ViewData.ModelState.IsValid;
+    ViewData["Title"] = isPlaceFiltered ? $"Sessions - {Model.PlaceName}" : "Study sessions";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h1 class="mb-0">Study sessions</h1>
-    <a class="btn btn-success" asp-action="Create" asp-route-placeId="@Model.PlaceId">Record session</a>
+    <a class="btn btn-success" asp-action="Create" asp-route-placeId="@filter.PlaceId">Record session</a>
 </div>
 
-@if (isFiltered)
+@if (Model.HasSessions)
+{
+    <form asp-action="Index" method="get" class="mb-3">
+        <div class="row g-2 align-items-start">
+            <div class="col-12 col-md-6 col-lg-3">
+                <label for="placeId" class="form-label">Place</label>
+                <select id="placeId" name="placeId" asp-items="Model.Places" class="form-select">
+                    <option value="">All places</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="from" class="form-label">From</label>
+                <input id="from" name="from" type="date" min="@Model.MinDate" max="@Model.MaxDate" value="@filter.From?.ToString("yyyy-MM-dd")" class="form-control"
+                       aria-describedby="fromError" />
+                <span id="fromError" class="text-danger small">@Html.ValidationMessage("from")</span>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2">
+                <label for="to" class="form-label">To</label>
+                <input id="to" name="to" type="date" min="@Model.MinDate" max="@Model.MaxDate" value="@filter.To?.ToString("yyyy-MM-dd")" class="form-control"
+                       aria-describedby="toError" />
+                <span id="toError" class="text-danger small">@Html.ValidationMessage("to")</span>
+            </div>
+            <div class="col-12 col-md-6 col-lg-3">
+                <label for="sort" class="form-label">Sort by</label>
+                <select id="sort" name="sort" class="form-select">
+                    <option value="NewestFirst" selected="@(filter.Sort == SessionSort.NewestFirst)">Newest first</option>
+                    <option value="OldestFirst" selected="@(filter.Sort == SessionSort.OldestFirst)">Oldest first</option>
+                    <option value="LongestDuration" selected="@(filter.Sort == SessionSort.LongestDuration)">Longest duration</option>
+                    <option value="ShortestDuration" selected="@(filter.Sort == SessionSort.ShortestDuration)">Shortest duration</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-2 d-flex gap-2 align-self-lg-end">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Clear</a>
+            </div>
+        </div>
+    </form>
+}
+
+@if (isPlaceFiltered)
 {
     <p class="text-muted">
         Showing sessions for
-        <a asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@Model.PlaceId">@Model.PlaceName</a>.
-        <a asp-action="Index">Show all sessions</a>
+        <a asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@filter.PlaceId">@Model.PlaceName</a>.
     </p>
 }
-else
-{
-    <p class="text-muted">Newest sessions first.</p>
-}
 
-@if (Model.Sessions.Count == 0)
+@if (!Model.HasSessions)
 {
     <div class="alert alert-info">
-        @(isFiltered ? "No sessions are recorded for this place yet." : "You have not recorded any study sessions yet.")
-        <a asp-action="Create" asp-route-placeId="@Model.PlaceId">Record a session</a>.
+        You have not recorded any study sessions yet.
+        <a asp-action="Create" asp-route-placeId="@filter.PlaceId">Record a session</a>.
+    </div>
+}
+else if (hasErrors)
+{
+    <div class="alert alert-warning">Choose valid dates to see the sessions.</div>
+}
+else if (Model.Sessions.Count == 0)
+{
+    <div class="alert alert-info">
+        No sessions match the selected filters. <a asp-action="Index">Clear the filters</a> to see all sessions.
     </div>
 }
 else
 {
+    var routeValues = filter.ToRouteValues();
+    routeValues["page"] = Model.Pagination.CurrentPage.ToString();
+
+    <div class="alert alert-secondary py-2" role="status">
+        <strong>@Model.TotalSessions</strong> @(Model.TotalSessions == 1 ? "session" : "sessions") &middot;
+        <strong>@Model.TotalDuration</strong> studied
+    </div>
+
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th>Date</th>
-                    @if (!isFiltered)
+                    @if (!isPlaceFiltered)
                     {
                         <th>Place</th>
                     }
@@ -49,6 +103,7 @@ else
             <tbody>
                 @foreach (var session in Model.Sessions)
                 {
+                    var sessionRoute = new Dictionary<string, string>(routeValues) { ["id"] = session.Id.ToString() };
                     <tr>
                         <td>
                             <span class="text-nowrap">@session.Date.ToString("yyyy-MM-dd")</span>
@@ -57,7 +112,7 @@ else
                                 <div class="d-sm-none small text-muted text-break">@session.Notes</div>
                             }
                         </td>
-                        @if (!isFiltered)
+                        @if (!isPlaceFiltered)
                         {
                             <td class="text-break">
                                 <a asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@session.StudyPlaceId">@session.PlaceName</a>
@@ -67,10 +122,8 @@ else
                         <td class="d-none d-sm-table-cell text-break">@(string.IsNullOrWhiteSpace(session.Notes) ? "-" : session.Notes)</td>
                         <td class="text-end">
                             <div class="d-flex flex-column flex-sm-row justify-content-end gap-1">
-                                <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@session.Id"
-                                   asp-route-placeId="@Model.PlaceId" asp-route-page="@Model.Pagination.CurrentPage">Edit</a>
-                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@session.Id"
-                                   asp-route-placeId="@Model.PlaceId" asp-route-page="@Model.Pagination.CurrentPage">Delete</a>
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-all-route-data="sessionRoute">Edit</a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-all-route-data="sessionRoute">Delete</a>
                             </div>
                         </td>
                     </tr>
@@ -83,12 +136,32 @@ else
 }
 
 <div class="mt-4">
-    @if (isFiltered)
+    @if (isPlaceFiltered)
     {
-        <a class="btn btn-outline-secondary" asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@Model.PlaceId">Back to place</a>
+        <a class="btn btn-outline-secondary" asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@filter.PlaceId">Back to place</a>
     }
     else
     {
         <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back to home</a>
     }
 </div>
+
+@section Scripts {
+    <script>
+        // The end of the range cannot be before its start, and the start cannot be after its end.
+        const from = document.getElementById("from");
+        const to = document.getElementById("to");
+
+        if (from && to) {
+            const maxDate = from.max;
+            const sync = () => {
+                to.min = from.value || from.min;
+                from.max = to.value || maxDate;
+            };
+
+            from.addEventListener("change", sync);
+            to.addEventListener("change", sync);
+            sync();
+        }
+    </script>
+}
