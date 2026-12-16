@@ -6,6 +6,7 @@
     var isSessions = controllerName == "StudySessions";
     var isGoals = controllerName == "StudyGoals";
     var isFavorites = controllerName == "Favorites";
+    var isStatistics = controllerName == "Statistics";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -20,7 +21,7 @@
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-md navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container">
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">StudySpot</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav"
@@ -42,6 +43,9 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark @(isGoals ? "active" : null)" aria-current="@(isGoals ? "page" : null)" asp-area="" asp-controller="StudyGoals" asp-action="Index">Goals</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(isStatistics ? "active" : null)" aria-current="@(isStatistics ? "page" : null)" asp-area="" asp-controller="Statistics" asp-action="Index">Statistics</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark @(isFavorites ? "active" : null)" aria-current="@(isFavorites ? "page" : null)" asp-area="" asp-controller="Favorites" asp-action="Index">Favorites</a>

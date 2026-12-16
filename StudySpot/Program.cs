@@ -77,6 +77,7 @@ builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IStudyGoalService, StudyGoalService>();
 builder.Services.AddScoped<IStudyPlaceService, StudyPlaceService>();
 builder.Services.AddScoped<IStudySessionService, StudySessionService>();
+builder.Services.AddScoped<IStudyStatisticsService, StudyStatisticsService>();
 
 builder.Services.AddControllersWithViews();
 
