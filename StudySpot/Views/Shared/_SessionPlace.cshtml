@@ -1,0 +1,10 @@
+@model StudySessionListItemViewModel
+
+@if (Model.PlaceName != null)
+{
+    <a asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@Model.StudyPlaceId">@Model.PlaceName</a>
+}
+else
+{
+    <span class="text-muted">@DisplayConstants.PrivatePlaceName</span>
+}

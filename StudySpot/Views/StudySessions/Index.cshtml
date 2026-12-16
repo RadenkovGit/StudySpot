@@ -115,7 +115,7 @@ else
                         @if (!isPlaceFiltered)
                         {
                             <td class="text-break">
-                                <a asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@session.StudyPlaceId">@session.PlaceName</a>
+                                <partial name="_SessionPlace" model="session" />
                             </td>
                         }
                         <td class="text-nowrap">@session.DurationMinutes min</td>

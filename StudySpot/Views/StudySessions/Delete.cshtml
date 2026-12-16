@@ -15,7 +15,7 @@
 
 <dl class="row">
     <dt class="col-sm-3">Place</dt>
-    <dd class="col-sm-9 text-break">@Model.PlaceName</dd>
+    <dd class="col-sm-9 text-break">@(Model.PlaceName ?? DisplayConstants.PrivatePlaceName)</dd>
 
     <dt class="col-sm-3">Date</dt>
     <dd class="col-sm-9">@Model.Date.ToString("yyyy-MM-dd")</dd>

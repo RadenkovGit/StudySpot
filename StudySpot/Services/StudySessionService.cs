@@ -95,23 +95,12 @@ public class StudySessionService : IStudySessionService
         var totals = await query
             .GroupBy(s => 1)
             .Select(g => new { Count = g.Count(), Minutes = g.Sum(s => (long)s.DurationMinutes) })
-            .FirstOrDefaultAsync();
+            .SingleOrDefaultAsync();
 
         var totalSessions = totals?.Count ?? 0;
         var pagination = new PaginationViewModel(page, PageSize, totalSessions);
 
-        var sessions = await Sort(query, filter.Sort)
-            .Skip(pagination.Skip)
-            .Take(pagination.PageSize)
-            .Select(s => new StudySessionListItemViewModel
-            {
-                Id = s.Id,
-                StudyPlaceId = s.StudyPlaceId,
-                PlaceName = s.StudyPlace.Name,
-                Date = s.Date,
-                DurationMinutes = s.DurationMinutes,
-                Notes = s.Notes
-            })
+        var sessions = await ToListItems(Sort(query, filter.Sort).Skip(pagination.Skip).Take(pagination.PageSize), userId)
             .ToListAsync();
 
         // Without matches it is only worth asking whether the filters or the user's history is empty.
@@ -131,40 +120,17 @@ public class StudySessionService : IStudySessionService
 
     public async Task<IReadOnlyList<StudySessionListItemViewModel>> GetRecentAsync(int count, string userId)
     {
-        return await context.StudySessions
-            .AsNoTracking()
-            .OwnedBy(userId)
-            .OrderByDescending(s => s.Date)
-            .ThenByDescending(s => s.Id)
-            .Take(count)
-            .Select(s => new StudySessionListItemViewModel
-            {
-                Id = s.Id,
-                StudyPlaceId = s.StudyPlaceId,
-                PlaceName = s.StudyPlace.Name,
-                Date = s.Date,
-                DurationMinutes = s.DurationMinutes,
-                Notes = s.Notes
-            })
-            .ToListAsync();
+        var newest = Sort(context.StudySessions.AsNoTracking().OwnedBy(userId), SessionSort.NewestFirst)
+            .Take(count);
+
+        return await ToListItems(newest, userId).ToListAsync();
     }
 
     public async Task<StudySessionListItemViewModel?> GetAsync(int id, string userId)
     {
-        return await context.StudySessions
-            .AsNoTracking()
-            .OwnedBy(userId)
-            .Where(s => s.Id == id)
-            .Select(s => new StudySessionListItemViewModel
-            {
-                Id = s.Id,
-                StudyPlaceId = s.StudyPlaceId,
-                PlaceName = s.StudyPlace.Name,
-                Date = s.Date,
-                DurationMinutes = s.DurationMinutes,
-                Notes = s.Notes
-            })
-            .FirstOrDefaultAsync();
+        var session = context.StudySessions.AsNoTracking().OwnedBy(userId).Where(s => s.Id == id);
+
+        return await ToListItems(session, userId).FirstOrDefaultAsync();
     }
 
     public async Task<StudySessionEditViewModel?> GetForEditAsync(int id, string userId)
@@ -222,6 +188,23 @@ public class StudySessionService : IStudySessionService
             .ExecuteDeleteAsync();
 
         return deletedRows > 0;
+    }
+
+    // A session keeps its place even when its owner can no longer see it, so the name is read only from
+    // the visible places. It is a part of the same query.
+    private IQueryable<StudySessionListItemViewModel> ToListItems(IQueryable<StudySession> sessions, string userId)
+    {
+        var visiblePlaces = context.StudyPlaces.VisibleTo(userId);
+
+        return sessions.Select(s => new StudySessionListItemViewModel
+        {
+            Id = s.Id,
+            StudyPlaceId = s.StudyPlaceId,
+            PlaceName = visiblePlaces.Where(p => p.Id == s.StudyPlaceId).Select(p => p.Name).FirstOrDefault(),
+            Date = s.Date,
+            DurationMinutes = s.DurationMinutes,
+            Notes = s.Notes
+        });
     }
 
     // Equal values are ordered by date and id, so a page never repeats or skips a session.

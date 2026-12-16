@@ -197,13 +197,14 @@ public class AuthorizationTests
         }
     }
 
-    [TestCase("/")]
-    [TestCase("/StudySessions")]
-    public async Task SessionPages_ShowOnlyTheSessionsOfTheUser(string url)
+    // The home page shows hours and minutes, the history only minutes.
+    [TestCase("/", "3 h 42 min", "1 h 51 min", "5 h 33 min")]
+    [TestCase("/StudySessions", "222 min", "111 min", "333 min")]
+    public async Task SessionPages_ShowOnlyTheSessionsOfTheUser(string url, string own, string ofOther, string ownerless)
     {
         var page = await clientB.GetStringAsync(url);
 
-        Assert.That(page, Does.Contain("222 min").And.Not.Contain("111 min").And.Not.Contain("333 min"));
+        Assert.That(page, Does.Contain(own).And.Not.Contain(ofOther).And.Not.Contain(ownerless));
     }
 
     [Test]

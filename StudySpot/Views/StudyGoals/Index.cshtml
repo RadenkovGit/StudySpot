@@ -50,31 +50,7 @@ else
             }
             else
             {
-                <div class="d-flex flex-wrap justify-content-between gap-2 mt-3 mb-1">
-                    <span>Studied <strong>@current.Studied</strong></span>
-                    <span>Target: <strong>@current.Target</strong></span>
-                </div>
-                <div class="progress" role="progressbar" aria-label="Progress towards the goal of this week"
-                     aria-valuenow="@current.BarPercentage" aria-valuemin="0" aria-valuemax="100" aria-valuetext="@current.Percentage% of the target">
-                    <div class="progress-bar @(current.IsAchieved ? "bg-success" : null)" style="width: @(current.BarPercentage)%"></div>
-                </div>
-                <div class="d-flex flex-wrap justify-content-between gap-2 mt-1">
-                    @if (!current.IsAchieved)
-                    {
-                        <span>@current.Remaining to go</span>
-                    }
-                    else
-                    {
-                        <span class="text-success fw-semibold">
-                            Goal achieved!
-                            @if (current.StudiedMinutes > current.TargetMinutes)
-                            {
-                                @($"{current.Extra} extra.")
-                            }
-                        </span>
-                    }
-                    <span>@current.Percentage%</span>
-                </div>
+                <partial name="_GoalProgress" model="current" />
                 <a class="d-inline-block mt-2" asp-controller="StudySessions" asp-action="Index"
                    asp-route-from="@Model.CurrentWeekStart.ToString("yyyy-MM-dd")" asp-route-to="@Model.Today.ToString("yyyy-MM-dd")">View sessions of this week</a>
             }

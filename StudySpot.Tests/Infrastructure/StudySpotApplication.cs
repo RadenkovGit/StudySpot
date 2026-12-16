@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,6 +28,9 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
 
     // Replaces the clock of the computer for the tests that depend on the date.
     public TimeProvider? Clock { get; init; }
+
+    // Sees the commands of the requests, for the tests that count them.
+    public IInterceptor? Interceptor { get; init; }
 
     public HttpClient CreateAnonymousClient() => CreateDefaultClient(BaseAddress, new CookieContainerHandler());
 
@@ -61,7 +65,15 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IDbContextOptionsConfiguration<StudySpotDbContext>>();
-            services.AddDbContext<StudySpotDbContext>(options => options.UseSqlite(connection));
+            services.AddDbContext<StudySpotDbContext>(options =>
+            {
+                options.UseSqlite(connection);
+
+                if (Interceptor != null)
+                {
+                    options.AddInterceptors(Interceptor);
+                }
+            });
 
             // Keys stay in memory, so the tests need no write access to the key folder.
             services.AddDataProtection().UseEphemeralDataProtectionProvider();

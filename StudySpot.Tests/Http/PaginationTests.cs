@@ -218,7 +218,7 @@ public class PaginationTests
     {
         var home = await clientA.GetStringAsync("/");
 
-        Assert.That(Regex.Matches(home, "60 min</td>"), Has.Count.EqualTo(5));
+        Assert.That(Regex.Matches(home, "1 h</td>"), Has.Count.EqualTo(5));
     }
 
     private static StudyPlace NewPlace(string name, string ownerId, bool isPublic)

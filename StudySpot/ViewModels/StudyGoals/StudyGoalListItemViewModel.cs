@@ -12,7 +12,7 @@ public class StudyGoalListItemViewModel
 
     public StudyGoalStatus Status { get; set; }
 
-    // Minutes of the sessions of the week, up to today. Only the goals page loads them.
+    // Minutes of the sessions of the week, up to today. Only the goals page and the home page fill them.
     public long StudiedMinutes { get; set; }
 
     public DateOnly WeekEndDate => CalendarWeek.EndOf(WeekStartDate);

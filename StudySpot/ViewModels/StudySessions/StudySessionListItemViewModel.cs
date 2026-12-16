@@ -1,3 +1,5 @@
+using StudySpot.Common;
+
 namespace StudySpot.ViewModels.StudySessions;
 
 public class StudySessionListItemViewModel
@@ -6,11 +8,14 @@ public class StudySessionListItemViewModel
 
     public int StudyPlaceId { get; set; }
 
-    public string PlaceName { get; set; } = string.Empty;
+    // Null when the user can no longer see the place.
+    public string? PlaceName { get; set; }
 
     public DateOnly Date { get; set; }
 
     public int DurationMinutes { get; set; }
 
     public string? Notes { get; set; }
+
+    public string Duration => DurationText.Format(DurationMinutes);
 }

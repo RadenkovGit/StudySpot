@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StudySpot.Controllers;
 using StudySpot.Models;
-using StudySpot.Tests.Infrastructure;
 
 namespace StudySpot.Tests.Controllers;
 
@@ -18,7 +17,8 @@ public class HomeControllerTests
     public void SetUp()
     {
         httpContext = new DefaultHttpContext();
-        controller = new HomeController(new StubStudySessionService())
+        // The error pages and the introduction use no service.
+        controller = new HomeController(null!, null!, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -26,6 +26,20 @@ public class HomeControllerTests
 
     [TearDown]
     public void TearDown() => controller.Dispose();
+
+    // The services are missing, so a query for a visitor would fail.
+    [Test]
+    public async Task Index_ForAVisitor_ShowsTheIntroductionWithoutAModel()
+    {
+        var result = await controller.Index() as ViewResult;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result!.ViewName, Is.Null);
+            Assert.That(result.Model, Is.Null);
+        }
+    }
 
     [TestCase(400, "BadRequest")]
     [TestCase(404, "NotFound")]

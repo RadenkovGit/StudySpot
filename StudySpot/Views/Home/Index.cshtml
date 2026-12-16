@@ -1,8 +1,5 @@
-@model IReadOnlyList<StudySpot.ViewModels.StudySessions.StudySessionListItemViewModel>
-
 @{
     ViewData["Title"] = "Home";
-    var isAuthenticated = User.Identity?.IsAuthenticated == true;
 }
 
 <section class="py-5 text-center">
@@ -12,15 +9,8 @@
     </p>
     <div class="d-flex flex-wrap justify-content-center gap-2">
         <a class="btn btn-primary" asp-controller="StudyPlaces" asp-action="Index">Browse study places</a>
-        @if (isAuthenticated)
-        {
-            <a class="btn btn-success" asp-controller="StudySessions" asp-action="Create">Record a session</a>
-        }
-        else
-        {
-            <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Register">Register</a>
-            <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Login</a>
-        }
+        <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Register">Register</a>
+        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Login</a>
     </div>
 </section>
 
@@ -46,50 +36,3 @@
         </div>
     </div>
 </section>
-
-@if (isAuthenticated)
-{
-    <section class="mt-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <h2 class="h4 mb-0">Recent study sessions</h2>
-            @if (Model.Count > 0)
-            {
-                <a class="btn btn-sm btn-outline-secondary" asp-controller="StudySessions" asp-action="Index">View all sessions</a>
-            }
-        </div>
-
-        @if (Model.Count == 0)
-        {
-            <div class="alert alert-info">
-                You have not recorded any study sessions yet.
-                <a asp-controller="StudySessions" asp-action="Create">Record your first session</a>.
-            </div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Place</th>
-                            <th>Duration</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var session in Model)
-                        {
-                            <tr>
-                                <td class="text-nowrap">@session.Date.ToString("yyyy-MM-dd")</td>
-                                <td class="text-break">
-                                    <a asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@session.StudyPlaceId">@session.PlaceName</a>
-                                </td>
-                                <td class="text-nowrap">@session.DurationMinutes min</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
-}

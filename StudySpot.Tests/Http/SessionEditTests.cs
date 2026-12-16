@@ -165,7 +165,8 @@ public class SessionEditTests
         {
             Assert.That(from, Does.Contain("1200 min").Or.Contain("20 h"));
             Assert.That(to, Does.Contain("125 min").Or.Contain("2 h 5 min"));
-            Assert.That(home.IndexOf("125 min", StringComparison.Ordinal), Is.InRange(0, home.IndexOf("60 min", StringComparison.Ordinal)));
+            var recent = home[home.IndexOf("Recent study sessions", StringComparison.Ordinal)..];
+            Assert.That(recent.IndexOf("2 h 5 min</td>", StringComparison.Ordinal), Is.InRange(0, recent.IndexOf("1 h</td>", StringComparison.Ordinal)));
         }
     }
 

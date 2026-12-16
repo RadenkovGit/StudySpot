@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using StudySpot.Common;
 using StudySpot.Models;
 using StudySpot.Services;
-using StudySpot.ViewModels.StudySessions;
+using StudySpot.ViewModels.Home;
 
 namespace StudySpot.Controllers;
 
@@ -14,22 +14,37 @@ public class HomeController : Controller
     private const int RecentSessionsCount = 5;
 
     private readonly IStudySessionService studySessionService;
+    private readonly IStudyGoalService studyGoalService;
+    private readonly IStudyStatisticsService studyStatisticsService;
 
-    public HomeController(IStudySessionService studySessionService)
+    public HomeController(
+        IStudySessionService studySessionService,
+        IStudyGoalService studyGoalService,
+        IStudyStatisticsService studyStatisticsService)
     {
         this.studySessionService = studySessionService;
+        this.studyGoalService = studyGoalService;
+        this.studyStatisticsService = studyStatisticsService;
     }
 
+    // Visitors get the introduction. Signed-in users get their own overview.
     public async Task<IActionResult> Index()
     {
         var userId = User.GetUserId();
 
         if (userId == null)
         {
-            return View(new List<StudySessionListItemViewModel>());
+            return View();
         }
 
-        return View(await studySessionService.GetRecentAsync(RecentSessionsCount, userId));
+        var week = await studyStatisticsService.GetWeekSummaryAsync(userId);
+
+        return View("Overview", new HomeOverviewViewModel
+        {
+            Week = week,
+            Goal = await studyGoalService.GetCurrentAsync(week, userId),
+            RecentSessions = await studySessionService.GetRecentAsync(RecentSessionsCount, userId)
+        });
     }
 
     // Error pages stay reachable for anonymous users and for failed POST requests.

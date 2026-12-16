@@ -23,16 +23,11 @@ public class StudyStatisticsService : IStudyStatisticsService
 
     public async Task<StudyStatisticsViewModel> GetAsync(StatisticsPeriod period, string userId)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+        var today = Today;
         var from = StartOf(period, today);
 
         var ownSessions = context.StudySessions.AsNoTracking().OwnedBy(userId);
-        var sessions = ownSessions.Where(s => s.Date <= today);
-
-        if (from.HasValue)
-        {
-            sessions = sessions.Where(s => s.Date >= from.Value);
-        }
+        var sessions = InPeriod(ownSessions, from, today);
 
         var model = new StudyStatisticsViewModel { Period = period, From = from, To = today };
 
@@ -67,6 +62,41 @@ public class StudyStatisticsService : IStudyStatisticsService
         model.TopPlaces = await GetTopPlacesAsync(sessions, userId, totals.Minutes);
 
         return model;
+    }
+
+    public async Task<WeekSummaryViewModel> GetWeekSummaryAsync(string userId)
+    {
+        var today = Today;
+        var from = CalendarWeek.StartOf(today);
+
+        var totals = await InPeriod(context.StudySessions.OwnedBy(userId), from, today)
+            .GroupBy(s => 1)
+            .Select(g => new
+            {
+                Count = g.Count(),
+                Minutes = g.Sum(s => (long)s.DurationMinutes),
+                Days = g.Select(s => s.Date).Distinct().Count()
+            })
+            .SingleOrDefaultAsync();
+
+        return new WeekSummaryViewModel
+        {
+            From = from,
+            To = today,
+            SessionsCount = totals?.Count ?? 0,
+            TotalMinutes = totals?.Minutes ?? 0,
+            StudyDaysCount = totals?.Days ?? 0
+        };
+    }
+
+    private DateOnly Today => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime);
+
+    // Sessions dated after today are never counted. Without a first day the period has no beginning.
+    private static IQueryable<StudySession> InPeriod(IQueryable<StudySession> sessions, DateOnly? from, DateOnly today)
+    {
+        sessions = sessions.Where(s => s.Date <= today);
+
+        return from.HasValue ? sessions.Where(s => s.Date >= from.Value) : sessions;
     }
 
     // 1 January 0001, day number 0, is a Monday, so the remainder is 0 for Monday and 6 for Sunday.

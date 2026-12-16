@@ -3,6 +3,7 @@ using StudySpot.Common;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
 using StudySpot.ViewModels.Pagination;
+using StudySpot.ViewModels.Statistics;
 using StudySpot.ViewModels.StudyGoals;
 using static StudySpot.Common.PaginationConstants;
 
@@ -50,6 +51,28 @@ public class StudyGoalService : IStudyGoalService
             Goals = await WithProgress(listed, sessions, currentWeek).ToListAsync(),
             Pagination = pagination
         };
+    }
+
+    public async Task<StudyGoalListItemViewModel?> GetCurrentAsync(WeekSummaryViewModel week, string userId)
+    {
+        var goal = await context.StudyGoals
+            .OwnedBy(userId)
+            .Where(g => g.WeekStartDate == week.From)
+            .Select(g => new StudyGoalListItemViewModel
+            {
+                Id = g.Id,
+                WeekStartDate = g.WeekStartDate,
+                TargetMinutes = g.TargetMinutes,
+                Status = StudyGoalStatus.Current
+            })
+            .SingleOrDefaultAsync();
+
+        if (goal != null)
+        {
+            goal.StudiedMinutes = week.TotalMinutes;
+        }
+
+        return goal;
     }
 
     public async Task<StudyGoalListItemViewModel?> GetAsync(int id, string userId)
