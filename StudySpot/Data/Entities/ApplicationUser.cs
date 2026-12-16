@@ -11,4 +11,6 @@ public class ApplicationUser : IdentityUser
     public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
 
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
+
+    public ICollection<StudyGoal> StudyGoals { get; set; } = new List<StudyGoal>();
 }

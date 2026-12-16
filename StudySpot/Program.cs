@@ -68,10 +68,13 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
+// The clock of the computer. The tests replace it to fix the current week.
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LoginConcurrencyLimiter>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IFavoriteService, FavoriteService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IStudyGoalService, StudyGoalService>();
 builder.Services.AddScoped<IStudyPlaceService, StudyPlaceService>();
 builder.Services.AddScoped<IStudySessionService, StudySessionService>();
 

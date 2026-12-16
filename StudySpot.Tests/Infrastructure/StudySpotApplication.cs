@@ -25,6 +25,9 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
 
     private static readonly Uri BaseAddress = new("https://localhost");
 
+    // Replaces the clock of the computer for the tests that depend on the date.
+    public TimeProvider? Clock { get; init; }
+
     public HttpClient CreateAnonymousClient() => CreateDefaultClient(BaseAddress, new CookieContainerHandler());
 
     // Skips the login page for tests about something else, by issuing the cookie that a sign-in would.
@@ -64,6 +67,11 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
 
             services.AddSingleton<IStartupFilter, TestClientAddressFilter>();
+
+            if (Clock != null)
+            {
+                services.AddSingleton(Clock);
+            }
         });
     }
 

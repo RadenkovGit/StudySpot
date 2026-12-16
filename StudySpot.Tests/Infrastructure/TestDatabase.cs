@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using StudySpot.Data;
 using StudySpot.Data.Entities;
 
@@ -40,6 +41,9 @@ public sealed class TestDatabase : IDisposable
     }
 
     public StudySpotDbContext CreateContext() => new(options);
+
+    public StudySpotDbContext CreateContext(IInterceptor interceptor)
+        => new(new DbContextOptionsBuilder<StudySpotDbContext>(options).AddInterceptors(interceptor).Options);
 
     public StudyPlace AddPlace(
         string name,

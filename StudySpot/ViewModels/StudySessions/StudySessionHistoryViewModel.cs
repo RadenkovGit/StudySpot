@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Rendering;
+using StudySpot.Common;
 using StudySpot.ViewModels.Pagination;
 
 namespace StudySpot.ViewModels.StudySessions;
@@ -28,13 +29,5 @@ public class StudySessionHistoryViewModel
     // False only when the user has not recorded any sessions at all, whatever the filters are.
     public bool HasSessions { get; set; }
 
-    public string TotalDuration => FormatDuration(TotalMinutes);
-
-    public static string FormatDuration(long minutes)
-    {
-        var hours = minutes / 60;
-        var rest = minutes % 60;
-
-        return hours == 0 ? $"{rest} min" : rest == 0 ? $"{hours} h" : $"{hours} h {rest} min";
-    }
+    public string TotalDuration => DurationText.Format(TotalMinutes);
 }

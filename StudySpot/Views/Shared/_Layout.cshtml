@@ -4,6 +4,7 @@
     var isHome = controllerName == "Home" && actionName == "Index";
     var isPlaces = controllerName is "StudyPlaces" or "Reviews";
     var isSessions = controllerName == "StudySessions";
+    var isGoals = controllerName == "StudyGoals";
     var isFavorites = controllerName == "Favorites";
 }
 <!DOCTYPE html>
@@ -38,6 +39,9 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark @(isSessions ? "active" : null)" aria-current="@(isSessions ? "page" : null)" asp-area="" asp-controller="StudySessions" asp-action="Index">Sessions</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(isGoals ? "active" : null)" aria-current="@(isGoals ? "page" : null)" asp-area="" asp-controller="StudyGoals" asp-action="Index">Goals</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark @(isFavorites ? "active" : null)" aria-current="@(isFavorites ? "page" : null)" asp-area="" asp-controller="Favorites" asp-action="Index">Favorites</a>

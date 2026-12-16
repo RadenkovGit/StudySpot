@@ -22,6 +22,8 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<Review> Reviews { get; set; } = null!;
 
+    public DbSet<StudyGoal> StudyGoals { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -105,6 +107,33 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
                 t.HasCheckConstraint("CK_Reviews_Rating", $"[Rating] BETWEEN {ReviewMinRating} AND {ReviewMaxRating}");
 
                 t.HasCheckConstraint("CK_Reviews_Comment", commentLengthCheck);
+            });
+        });
+
+        // Both forms count the days since Monday 1 January 1900, whatever the language settings of the server.
+        var mondayCheck = Database.IsSqlServer()
+            ? "DATEDIFF(day, '19000101', [WeekStartDate]) % 7 = 0"
+            : "CAST(julianday([WeekStartDate]) - julianday('1900-01-01') AS INTEGER) % 7 = 0";
+
+        builder.Entity<StudyGoal>(entity =>
+        {
+            // One goal for each week.
+            entity.HasIndex(g => new { g.UserId, g.WeekStartDate })
+                .IsUnique();
+
+            // A goal is only personal planning, so it goes away together with its user.
+            entity.HasOne(g => g.User)
+                .WithMany(u => u.StudyGoals)
+                .HasForeignKey(g => g.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_StudyGoals_TargetMinutes",
+                    $"[TargetMinutes] BETWEEN {StudyGoalMinTargetMinutes} AND {StudyGoalMaxTargetMinutes}");
+
+                t.HasCheckConstraint("CK_StudyGoals_WeekStartDate", mondayCheck);
             });
         });
 

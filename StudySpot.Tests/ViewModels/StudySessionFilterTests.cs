@@ -1,3 +1,4 @@
+using StudySpot.Common;
 using StudySpot.ViewModels.StudySessions;
 
 namespace StudySpot.Tests.ViewModels;
@@ -106,6 +107,6 @@ public class StudySessionFilterTests
     [TestCase(1505, "25 h 5 min")]
     public void FormatDuration_ShowsHoursAndMinutes(long minutes, string expected)
     {
-        Assert.That(StudySessionHistoryViewModel.FormatDuration(minutes), Is.EqualTo(expected));
+        Assert.That(DurationText.Format(minutes), Is.EqualTo(expected));
     }
 }

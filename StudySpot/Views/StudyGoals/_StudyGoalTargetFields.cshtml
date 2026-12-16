@@ -1,0 +1,23 @@
+@model StudyGoalTargetViewModel
+
+<fieldset class="mb-3">
+    <legend class="fs-6 mb-2">Target study time</legend>
+    <div class="row g-2">
+        <div class="col-6">
+            <label asp-for="Hours" class="form-label"></label>
+            <input asp-for="Hours" type="number" min="0" max="@ValidationConstants.StudyGoalMaxHours" class="form-control"
+                   data-msg-min="@StudyGoalTargetViewModel.HoursError" data-msg-max="@StudyGoalTargetViewModel.HoursError"
+                   data-val-goaltotal="@StudyGoalTargetViewModel.TotalError"
+                   data-val-goaltotal-min="@ValidationConstants.StudyGoalMinTargetMinutes"
+                   data-val-goaltotal-max="@ValidationConstants.StudyGoalMaxTargetMinutes" />
+            <span asp-validation-for="Hours" class="text-danger"></span>
+        </div>
+        <div class="col-6">
+            <label asp-for="Minutes" class="form-label"></label>
+            <input asp-for="Minutes" type="number" min="0" max="59" class="form-control"
+                   data-msg-min="@StudyGoalTargetViewModel.MinutesError" data-msg-max="@StudyGoalTargetViewModel.MinutesError" />
+            <span asp-validation-for="Minutes" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="form-text">From 5 minutes to 168 hours, which is a whole week.</div>
+</fieldset>

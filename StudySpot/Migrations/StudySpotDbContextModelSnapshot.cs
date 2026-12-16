@@ -335,6 +335,37 @@ namespace StudySpot.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StudySpot.Data.Entities.StudyGoal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("TargetMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateOnly>("WeekStartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "WeekStartDate")
+                        .IsUnique();
+
+                    b.ToTable("StudyGoals", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudyGoals_TargetMinutes", "[TargetMinutes] BETWEEN 5 AND 10080");
+
+                            t.HasCheckConstraint("CK_StudyGoals_WeekStartDate", "DATEDIFF(day, '19000101', [WeekStartDate]) % 7 = 0");
+                        });
+                });
+
             modelBuilder.Entity("StudySpot.Data.Entities.StudyPlace", b =>
                 {
                     b.Property<int>("Id")
@@ -551,6 +582,17 @@ namespace StudySpot.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("StudySpot.Data.Entities.StudyGoal", b =>
+                {
+                    b.HasOne("StudySpot.Data.Entities.ApplicationUser", "User")
+                        .WithMany("StudyGoals")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StudySpot.Data.Entities.StudyPlace", b =>
                 {
                     b.HasOne("StudySpot.Data.Entities.ApplicationUser", "Owner")
@@ -592,6 +634,8 @@ namespace StudySpot.Migrations
                     b.Navigation("Favorites");
 
                     b.Navigation("Reviews");
+
+                    b.Navigation("StudyGoals");
 
                     b.Navigation("StudyPlaces");
 

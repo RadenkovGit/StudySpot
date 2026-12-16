@@ -1,0 +1,106 @@
+@model StudyGoalIndexViewModel
+
+@{
+    ViewData["Title"] = "Study goals";
+    var current = Model.CurrentGoal;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="mb-0">Study goals</h1>
+    <a class="btn btn-success" asp-action="Create">Create goal</a>
+</div>
+<p class="text-muted">One goal for each week, from Monday to Sunday.</p>
+
+@if (!Model.HasGoals)
+{
+    <div class="alert alert-info">
+        You have not set any study goals yet. <a asp-action="Create">Create your first goal</a>.
+    </div>
+}
+else
+{
+    <section class="card mb-4" aria-labelledby="currentWeek">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2 id="currentWeek" class="h5 mb-1">
+                    This week
+                    @if (current != null)
+                    {
+                        <span class="badge text-bg-success">@current.Status</span>
+                    }
+                </h2>
+                <div class="text-muted">
+                    <span class="text-nowrap">@Model.CurrentWeekStart.ToString("yyyy-MM-dd")</span> to
+                    <span class="text-nowrap">@Model.CurrentWeekEnd.ToString("yyyy-MM-dd")</span>
+                </div>
+                @if (current != null)
+                {
+                    <div>Target: <strong>@current.Target</strong></div>
+                }
+                else
+                {
+                    <div>You have no goal for this week.</div>
+                }
+            </div>
+            @if (current != null)
+            {
+                <div class="d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@current.Id">Edit</a>
+                    <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@current.Id">Delete</a>
+                </div>
+            }
+        </div>
+    </section>
+
+    <h2 class="h5">Other weeks</h2>
+
+    @if (Model.Goals.Count == 0)
+    {
+        <p class="text-muted">You have no goals for other weeks.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Week</th>
+                        <th>Target</th>
+                        <th class="d-none d-sm-table-cell">Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var goal in Model.Goals)
+                    {
+                        var badge = goal.Status == StudyGoalStatus.Upcoming ? "text-bg-primary" : "text-bg-secondary";
+                        <tr>
+                            <td>
+                                <span class="text-nowrap">@goal.WeekStartDate.ToString("yyyy-MM-dd")</span> to
+                                <span class="text-nowrap">@goal.WeekEndDate.ToString("yyyy-MM-dd")</span>
+                                <div class="d-sm-none"><span class="badge @badge">@goal.Status</span></div>
+                            </td>
+                            <td>@goal.Target</td>
+                            <td class="d-none d-sm-table-cell"><span class="badge @badge">@goal.Status</span></td>
+                            <td class="text-end">
+                                @if (goal.CanChange)
+                                {
+                                    <div class="d-flex flex-column flex-sm-row justify-content-end gap-1">
+                                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@goal.Id">Edit</a>
+                                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@goal.Id">Delete</a>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <partial name="_Pagination" model="Model.Pagination" />
+    }
+}
+
+<div class="mt-4">
+    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">Back to home</a>
+</div>

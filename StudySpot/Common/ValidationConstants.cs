@@ -20,6 +20,11 @@ public static class ValidationConstants
     public const int ReviewCommentMinLength = 5;
     public const int ReviewCommentMaxLength = 500;
 
+    public const int StudyGoalMinTargetMinutes = 5;
+    // A whole week.
+    public const int StudyGoalMaxHours = 7 * 24;
+    public const int StudyGoalMaxTargetMinutes = StudyGoalMaxHours * 60;
+
     public const int EmailMaxLength = 256;
     public const int PasswordMinLength = 8;
     public const int PasswordMaxLength = 100;

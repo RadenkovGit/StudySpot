@@ -1,0 +1,40 @@
+@model StudyGoalFormViewModel
+
+@{
+    ViewData["Title"] = "Create goal";
+}
+
+<h1 class="mb-4">Create study goal</h1>
+
+<div class="row">
+    <div class="col-md-8 col-lg-6">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Date" class="form-label"></label>
+                <input asp-for="Date" type="date" min="@Model.MinDate" max="@Model.MaxDate" class="form-control" aria-describedby="weekRange"
+                       data-msg-min="You cannot create a goal for a past week." data-msg-max="Please choose an earlier date." />
+                <div id="weekRange" class="form-text" aria-live="polite">
+                    @if (Model.Date != null)
+                    {
+                        @($"Week: {CalendarWeek.StartOf(Model.Date.Value):yyyy-MM-dd} to {CalendarWeek.EndOf(Model.Date.Value):yyyy-MM-dd}")
+                    }
+                </div>
+                <span asp-validation-for="Date" class="text-danger"></span>
+            </div>
+
+            <partial name="_StudyGoalTargetFields" model="Model" />
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Create goal</button>
+                <a class="btn btn-outline-secondary" asp-action="Index">Back to goals</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/study-goal-form.js" asp-append-version="true"></script>
+}
