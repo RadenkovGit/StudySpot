@@ -25,10 +25,12 @@ public class StudyGoalService : IStudyGoalService
 
     public async Task<StudyGoalIndexViewModel> GetOverviewAsync(string userId, int page)
     {
-        var currentWeek = CurrentWeekStart;
+        var today = Today;
+        var currentWeek = CalendarWeek.StartOf(today);
         var goals = context.StudyGoals.AsNoTracking().OwnedBy(userId);
+        var sessions = context.StudySessions.OwnedBy(userId).Where(s => s.Date <= today);
 
-        var currentGoal = await Project(goals.Where(g => g.WeekStartDate == currentWeek), currentWeek)
+        var currentGoal = await WithProgress(goals.Where(g => g.WeekStartDate == currentWeek), sessions, currentWeek)
             .FirstOrDefaultAsync();
 
         // The current week is shown on its own, so it is not repeated in the list.
@@ -42,21 +44,30 @@ public class StudyGoalService : IStudyGoalService
 
         return new StudyGoalIndexViewModel
         {
+            Today = today,
             CurrentWeekStart = currentWeek,
             CurrentGoal = currentGoal,
-            Goals = await Project(listed, currentWeek).ToListAsync(),
+            Goals = await WithProgress(listed, sessions, currentWeek).ToListAsync(),
             Pagination = pagination
         };
     }
 
     public async Task<StudyGoalListItemViewModel?> GetAsync(int id, string userId)
     {
-        var goal = context.StudyGoals
+        var currentWeek = CurrentWeekStart;
+
+        return await context.StudyGoals
             .AsNoTracking()
             .OwnedBy(userId)
-            .Where(g => g.Id == id);
-
-        return await Project(goal, CurrentWeekStart).FirstOrDefaultAsync();
+            .Where(g => g.Id == id)
+            .Select(g => new StudyGoalListItemViewModel
+            {
+                Id = g.Id,
+                WeekStartDate = g.WeekStartDate,
+                TargetMinutes = g.TargetMinutes,
+                Status = StatusOf(g.WeekStartDate, currentWeek)
+            })
+            .FirstOrDefaultAsync();
     }
 
     public async Task<StudyGoalChangeResult> CheckWeekAsync(DateOnly date, string userId)
@@ -154,16 +165,25 @@ public class StudyGoalService : IStudyGoalService
     private Task<bool> HasGoalAsync(DateOnly weekStart, string userId)
         => context.StudyGoals.OwnedBy(userId).AnyAsync(g => g.WeekStartDate == weekStart);
 
-    private static IQueryable<StudyGoalListItemViewModel> Project(IQueryable<StudyGoal> goals, DateOnly currentWeek)
+    // The sum is a subquery of the query of the goals, so the number of queries does not grow with them.
+    // The week of an upcoming goal starts after today, so there is nothing to add up for it.
+    private static IQueryable<StudyGoalListItemViewModel> WithProgress(
+        IQueryable<StudyGoal> goals, IQueryable<StudySession> sessions, DateOnly currentWeek)
     {
         return goals.Select(g => new StudyGoalListItemViewModel
         {
             Id = g.Id,
             WeekStartDate = g.WeekStartDate,
             TargetMinutes = g.TargetMinutes,
-            Status = g.WeekStartDate == currentWeek ? StudyGoalStatus.Current
-                : g.WeekStartDate > currentWeek ? StudyGoalStatus.Upcoming
-                : StudyGoalStatus.Past
+            Status = StatusOf(g.WeekStartDate, currentWeek),
+            StudiedMinutes = sessions
+                .Where(s => s.Date >= g.WeekStartDate && s.Date <= g.WeekStartDate.AddDays(6))
+                .Sum(s => (long)s.DurationMinutes)
         });
     }
+
+    private static StudyGoalStatus StatusOf(DateOnly weekStart, DateOnly currentWeek)
+        => weekStart == currentWeek ? StudyGoalStatus.Current
+            : weekStart > currentWeek ? StudyGoalStatus.Upcoming
+            : StudyGoalStatus.Past;
 }

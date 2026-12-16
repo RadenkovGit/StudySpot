@@ -20,34 +20,63 @@
 else
 {
     <section class="card mb-4" aria-labelledby="currentWeek">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-            <div>
-                <h2 id="currentWeek" class="h5 mb-1">
-                    This week
-                    @if (current != null)
-                    {
-                        <span class="badge text-bg-success">@current.Status</span>
-                    }
-                </h2>
-                <div class="text-muted">
-                    <span class="text-nowrap">@Model.CurrentWeekStart.ToString("yyyy-MM-dd")</span> to
-                    <span class="text-nowrap">@Model.CurrentWeekEnd.ToString("yyyy-MM-dd")</span>
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h2 id="currentWeek" class="h5 mb-1">
+                        This week
+                        @if (current != null)
+                        {
+                            <span class="badge text-bg-success">@current.Status</span>
+                        }
+                    </h2>
+                    <div class="text-muted">
+                        <span class="text-nowrap">@Model.CurrentWeekStart.ToString("yyyy-MM-dd")</span> to
+                        <span class="text-nowrap">@Model.CurrentWeekEnd.ToString("yyyy-MM-dd")</span>
+                    </div>
                 </div>
                 @if (current != null)
                 {
-                    <div>Target: <strong>@current.Target</strong></div>
-                }
-                else
-                {
-                    <div>You have no goal for this week.</div>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@current.Id">Edit</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@current.Id">Delete</a>
+                    </div>
                 }
             </div>
-            @if (current != null)
+
+            @if (current == null)
             {
-                <div class="d-flex gap-2">
-                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@current.Id">Edit</a>
-                    <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@current.Id">Delete</a>
+                <div>You have no goal for this week.</div>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap justify-content-between gap-2 mt-3 mb-1">
+                    <span>Studied <strong>@current.Studied</strong></span>
+                    <span>Target: <strong>@current.Target</strong></span>
                 </div>
+                <div class="progress" role="progressbar" aria-label="Progress towards the goal of this week"
+                     aria-valuenow="@current.BarPercentage" aria-valuemin="0" aria-valuemax="100" aria-valuetext="@current.Percentage% of the target">
+                    <div class="progress-bar @(current.IsAchieved ? "bg-success" : null)" style="width: @(current.BarPercentage)%"></div>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between gap-2 mt-1">
+                    @if (!current.IsAchieved)
+                    {
+                        <span>@current.Remaining to go</span>
+                    }
+                    else
+                    {
+                        <span class="text-success fw-semibold">
+                            Goal achieved!
+                            @if (current.StudiedMinutes > current.TargetMinutes)
+                            {
+                                @($"{current.Extra} extra.")
+                            }
+                        </span>
+                    }
+                    <span>@current.Percentage%</span>
+                </div>
+                <a class="d-inline-block mt-2" asp-controller="StudySessions" asp-action="Index"
+                   asp-route-from="@Model.CurrentWeekStart.ToString("yyyy-MM-dd")" asp-route-to="@Model.Today.ToString("yyyy-MM-dd")">View sessions of this week</a>
             }
         </div>
     </section>
@@ -65,7 +94,7 @@ else
                 <thead>
                     <tr>
                         <th>Week</th>
-                        <th>Target</th>
+                        <th>Study time</th>
                         <th class="d-none d-sm-table-cell">Status</th>
                         <th></th>
                     </tr>
@@ -73,15 +102,26 @@ else
                 <tbody>
                     @foreach (var goal in Model.Goals)
                     {
-                        var badge = goal.Status == StudyGoalStatus.Upcoming ? "text-bg-primary" : "text-bg-secondary";
+                        var (label, badge) = goal.Status == StudyGoalStatus.Upcoming ? ("Upcoming", "text-bg-primary")
+                            : goal.IsAchieved ? ("Achieved", "text-bg-success")
+                            : ("Missed", "text-bg-warning");
                         <tr>
                             <td>
                                 <span class="text-nowrap">@goal.WeekStartDate.ToString("yyyy-MM-dd")</span> to
                                 <span class="text-nowrap">@goal.WeekEndDate.ToString("yyyy-MM-dd")</span>
-                                <div class="d-sm-none"><span class="badge @badge">@goal.Status</span></div>
+                                <div class="d-sm-none"><span class="badge @badge">@label</span></div>
                             </td>
-                            <td>@goal.Target</td>
-                            <td class="d-none d-sm-table-cell"><span class="badge @badge">@goal.Status</span></td>
+                            <td>
+                                @if (goal.Status == StudyGoalStatus.Upcoming)
+                                {
+                                    @($"{goal.Target} planned")
+                                }
+                                else
+                                {
+                                    <span class="text-nowrap">@goal.Studied</span> <span class="text-nowrap">of @goal.Target</span>
+                                }
+                            </td>
+                            <td class="d-none d-sm-table-cell"><span class="badge @badge">@label</span></td>
                             <td class="text-end">
                                 @if (goal.CanChange)
                                 {
@@ -89,6 +129,11 @@ else
                                         <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@goal.Id">Edit</a>
                                         <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@goal.Id">Delete</a>
                                     </div>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="StudySessions" asp-action="Index"
+                                       asp-route-from="@goal.WeekStartDate.ToString("yyyy-MM-dd")" asp-route-to="@goal.WeekEndDate.ToString("yyyy-MM-dd")">Sessions</a>
                                 }
                             </td>
                         </tr>

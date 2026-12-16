@@ -264,7 +264,8 @@ public class StudyGoalTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(list, Does.Contain("Past</span>").And.Contain("2026-12-07").And.Contain("2026-12-13").And.Contain("4 h"));
+            Assert.That(list, Does.Contain("Missed</span>").And.Contain("2026-12-07").And.Contain("2026-12-13"));
+            Assert.That(TextOf(list), Does.Contain("0 min of 4 h"));
             Assert.That(list, Does.Not.Contain("/StudyGoals/Edit/").And.Not.Contain("/StudyGoals/Delete/"));
             Assert.That(list, Does.Contain("You have no goal for this week."));
             foreach (var response in new[] { editPage, deletePage, edit, delete })
@@ -412,6 +413,110 @@ public class StudyGoalTests
         }
     }
 
+    [Test]
+    public async Task CurrentGoal_ShowsTheProgressOfTheWeek()
+    {
+        await AddGoalAsync(userA, ThisWeek, 240);
+        await AddSessionAsync(userA, ThisWeek, 45);
+        await AddSessionAsync(userA, Today, 15);
+        await AddSessionAsync(userB, Today, 500);
+
+        var page = WebUtility.HtmlDecode(await clientA.GetStringAsync("/StudyGoals"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page, Does.Contain("Studied <strong>1 h</strong>").And.Contain("Target: <strong>4 h</strong>"));
+            Assert.That(page, Does.Contain("3 h to go").And.Contain("<span>25%</span>").And.Not.Contain("Goal achieved!"));
+            Assert.That(page, Does.Contain("role=\"progressbar\"").And.Contain("aria-label=\"Progress towards the goal of this week\""));
+            Assert.That(page, Does.Contain("aria-valuenow=\"25\" aria-valuemin=\"0\" aria-valuemax=\"100\""));
+            Assert.That(page, Does.Contain("aria-valuetext=\"25% of the target\"").And.Contain("style=\"width: 25%\""));
+            Assert.That(page, Does.Contain("href=\"/StudySessions?from=2026-12-14&to=2026-12-16\""));
+        }
+    }
+
+    [TestCase(240, "Goal achieved!", "extra")]
+    [TestCase(180, "1 h extra.", "to go")]
+    public async Task AReachedGoal_IsMarkedAndTheBarStaysFull(int target, string shown, string absent)
+    {
+        await AddGoalAsync(userA, ThisWeek, target);
+        await AddSessionAsync(userA, Today, 240);
+
+        var page = await clientA.GetStringAsync("/StudyGoals");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page, Does.Contain("Goal achieved!").And.Contain(shown).And.Not.Contain(absent));
+            Assert.That(page, Does.Contain("aria-valuenow=\"100\"").And.Contain("style=\"width: 100%\"").And.Contain("bg-success"));
+            Assert.That(page, Does.Contain("Studied <strong>4 h</strong>"));
+        }
+    }
+
+    [Test]
+    public async Task OtherWeeks_ShowResultsForPastGoalsAndPlansForUpcomingOnes()
+    {
+        await AddGoalAsync(userA, LastWeek, 60);
+        await AddGoalAsync(userA, LastWeek.AddDays(-7), 120);
+        await AddGoalAsync(userA, NextWeek, 300);
+        await AddSessionAsync(userA, LastWeek.AddDays(6), 75);
+        await AddSessionAsync(userA, LastWeek.AddDays(-7), 100);
+
+        var page = WebUtility.HtmlDecode(await clientA.GetStringAsync("/StudyGoals"));
+        var upcomingRow = Regex.Match(page, "<tr>(?:(?!</tr>).)*2026-12-21(?:(?!</tr>).)*</tr>", RegexOptions.Singleline).Value;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(TextOf(page), Does.Contain("1 h 15 min of 1 h Achieved").And.Contain("1 h 40 min of 2 h Missed"));
+            Assert.That(upcomingRow, Does.Contain("5 h planned").And.Contain("Upcoming</span>"));
+            Assert.That(upcomingRow, Does.Not.Contain("Missed").And.Not.Contain("Achieved").And.Not.Contain("/StudySessions"));
+            Assert.That(page, Does.Contain("href=\"/StudySessions?from=2026-12-07&to=2026-12-13\""));
+            Assert.That(page, Does.Contain("href=\"/StudySessions?from=2026-11-30&to=2026-12-06\""));
+        }
+    }
+
+    [TestCase("from=2026-12-14&to=2026-12-16", "<strong>2</strong> sessions", "<strong>1 h 30 min</strong> studied")]
+    [TestCase("from=2026-12-07&to=2026-12-13", "<strong>1</strong> session", "<strong>40 min</strong> studied")]
+    public async Task HistoryLinks_ShowTheSessionsThatWereCounted(string query, string count, string total)
+    {
+        await AddGoalAsync(userA, ThisWeek, 240);
+        await AddGoalAsync(userA, LastWeek, 240);
+        await AddSessionAsync(userA, LastWeek.AddDays(6), 40);
+        await AddSessionAsync(userA, ThisWeek, 60);
+        await AddSessionAsync(userA, Today, 30);
+
+        var goals = WebUtility.HtmlDecode(await clientA.GetStringAsync("/StudyGoals"));
+        var history = await clientA.GetStringAsync($"/StudySessions?{query}");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(goals, Does.Contain($"href=\"/StudySessions?{query}\""));
+            Assert.That(history, Does.Contain(count).And.Contain(total));
+        }
+    }
+
+    [Test]
+    public async Task WithoutAGoalThisWeek_NoProgressIsShown()
+    {
+        await AddGoalAsync(userA, NextWeek, 240);
+        await AddSessionAsync(userA, Today, 30);
+
+        var page = await clientA.GetStringAsync("/StudyGoals");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page, Does.Contain("You have no goal for this week."));
+            Assert.That(page, Does.Not.Contain("progressbar").And.Not.Contain("href=\"/StudySessions?"));
+        }
+    }
+
+    private async Task AddSessionAsync(string userId, DateOnly date, int minutes)
+    {
+        using var scope = application.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<StudySpotDbContext>();
+        var place = new StudyPlace { Name = "Atrium", Location = "Main Street 1", PlaceTypeId = 1, OwnerId = userId };
+        context.StudySessions.Add(new StudySession { StudyPlace = place, OwnerId = userId, Date = date, DurationMinutes = minutes });
+        await context.SaveChangesAsync();
+    }
+
     private async Task<string> AddUserAsync(string name)
     {
         using var scope = application.Services.CreateScope();
@@ -458,6 +563,9 @@ public class StudyGoalTests
 
     private static Task<HttpResponseMessage> CreateAsync(HttpClient client, string date, string hours, string minutes)
         => PostAsync(client, "/StudyGoals/Create", With(Target(hours, minutes), ("Date", date)));
+
+    // The visible text of the page, without the elements and the extra spaces.
+    private static string TextOf(string html) => Regex.Replace(Regex.Replace(html, "<[^>]+>", " "), "\\s+", " ");
 
     private static string Location(HttpResponseMessage response) => response.Headers.Location?.OriginalString ?? string.Empty;
 

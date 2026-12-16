@@ -74,6 +74,41 @@ public class StudyGoalViewModelTests
         }
     }
 
+    [TestCase(600, 0, 0, 0, false, "10 h", "0 min")]
+    [TestCase(600, 150, 25, 25, false, "7 h 30 min", "0 min")]
+    // Rounded down: one minute short is not 100%.
+    [TestCase(10080, 10079, 99, 99, false, "1 min", "0 min")]
+    [TestCase(600, 600, 100, 100, true, "0 min", "0 min")]
+    [TestCase(600, 601, 100, 100, true, "0 min", "1 min")]
+    // The bar stops at 100%, the numbers do not.
+    [TestCase(60, 1830, 3050, 100, true, "0 min", "29 h 30 min")]
+    public void Progress_IsDescribedByMinutes(
+        int target, long studied, long percentage, long bar, bool achieved, string remaining, string extra)
+    {
+        var goal = new StudyGoalListItemViewModel { TargetMinutes = target, StudiedMinutes = studied };
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(goal.Percentage, Is.EqualTo(percentage));
+            Assert.That(goal.BarPercentage, Is.EqualTo(bar));
+            Assert.That(goal.IsAchieved, Is.EqualTo(achieved));
+            Assert.That(goal.Remaining, Is.EqualTo(remaining));
+            Assert.That(goal.Extra, Is.EqualTo(extra));
+        }
+    }
+
+    [Test]
+    public void StudyTime_BeyondTheRangeOfInt_DoesNotOverflow()
+    {
+        var goal = new StudyGoalListItemViewModel { TargetMinutes = 60, StudiedMinutes = 6_000_000_000 };
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(goal.Percentage, Is.EqualTo(10_000_000_000));
+            Assert.That(goal.Studied, Is.EqualTo("100000000 h"));
+        }
+    }
+
     private static List<ValidationResult> Errors(object model)
     {
         var results = new List<ValidationResult>();

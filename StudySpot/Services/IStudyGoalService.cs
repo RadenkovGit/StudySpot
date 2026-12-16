@@ -8,7 +8,8 @@ public interface IStudyGoalService
 {
     DateOnly Today { get; }
 
-    // The goal of the current week and one page of the goals of the other weeks, the latest first.
+    // The goal of the current week and one page of the goals of the other weeks, the latest first,
+    // each with the time of the study sessions of its week.
     Task<StudyGoalIndexViewModel> GetOverviewAsync(string userId, int page);
 
     // Null when the goal does not exist or belongs to someone else.

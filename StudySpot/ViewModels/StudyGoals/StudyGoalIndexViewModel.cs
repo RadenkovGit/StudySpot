@@ -5,6 +5,8 @@ namespace StudySpot.ViewModels.StudyGoals;
 
 public class StudyGoalIndexViewModel
 {
+    public DateOnly Today { get; set; }
+
     public DateOnly CurrentWeekStart { get; set; }
 
     public DateOnly CurrentWeekEnd => CalendarWeek.EndOf(CurrentWeekStart);
