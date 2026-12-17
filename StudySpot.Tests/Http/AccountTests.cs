@@ -624,15 +624,6 @@ public class AccountTests
     private static HttpClient CreateClient(WebApplicationFactory<Program> host)
         => host.CreateDefaultClient(new Uri("https://localhost"), new CookieContainerHandler());
 
-    // Accepts a new user and rejects the next change to it, which is the role assignment.
-    private sealed class RejectSavedUserValidator : IUserValidator<ApplicationUser>
-    {
-        public async Task<IdentityResult> ValidateAsync(UserManager<ApplicationUser> manager, ApplicationUser user)
-            => await manager.FindByIdAsync(user.Id) == null
-                ? IdentityResult.Success
-                : IdentityResult.Failed(new IdentityError { Code = "Rejected", Description = "Rejected by the test." });
-    }
-
     private sealed class FailingSaveValidator : IUserValidator<ApplicationUser>
     {
         public Task<IdentityResult> ValidateAsync(UserManager<ApplicationUser> manager, ApplicationUser user)

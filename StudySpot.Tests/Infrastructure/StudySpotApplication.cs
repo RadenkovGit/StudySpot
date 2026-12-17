@@ -32,6 +32,9 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
     // Sees the commands of the requests, for the tests that count them.
     public IInterceptor? Interceptor { get; init; }
 
+    // A database in a file instead, for the tests that need several connections at the same time.
+    public string? ConnectionString { get; init; }
+
     public HttpClient CreateAnonymousClient() => CreateDefaultClient(BaseAddress, new CookieContainerHandler());
 
     // Skips the login page for tests about something else, by issuing the cookie that a sign-in would.
@@ -67,7 +70,7 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
             services.RemoveAll<IDbContextOptionsConfiguration<StudySpotDbContext>>();
             services.AddDbContext<StudySpotDbContext>(options =>
             {
-                options.UseSqlite(connection);
+                UseDatabase(options);
 
                 if (Interceptor != null)
                 {
@@ -90,12 +93,23 @@ public sealed class StudySpotApplication : WebApplicationFactory<Program>
     // The application seeds the roles while it starts, so the tables must exist before that.
     private void CreateSchema()
     {
-        var options = new DbContextOptionsBuilder<StudySpotDbContext>()
-            .UseSqlite(connection)
-            .Options;
+        var options = new DbContextOptionsBuilder<StudySpotDbContext>();
+        UseDatabase(options);
 
-        using var context = new StudySpotDbContext(options);
+        using var context = new StudySpotDbContext(options.Options);
         context.Database.EnsureCreated();
+    }
+
+    private void UseDatabase(DbContextOptionsBuilder options)
+    {
+        if (ConnectionString == null)
+        {
+            options.UseSqlite(connection);
+        }
+        else
+        {
+            options.UseSqlite(ConnectionString);
+        }
     }
 
     protected override void Dispose(bool disposing)
