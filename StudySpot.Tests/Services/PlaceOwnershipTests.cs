@@ -153,7 +153,7 @@ public class PlaceOwnershipTests
 
         var id = await service.CreateAsync(model, UserB);
 
-        var saved = await FindAsync(id);
+        var saved = await FindAsync(id!.Value);
         using (Assert.EnterMultipleScope())
         {
             Assert.That(saved?.OwnerId, Is.EqualTo(UserB));

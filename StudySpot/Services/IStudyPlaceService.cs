@@ -15,7 +15,7 @@ public interface IStudyPlaceService
 
     Task<bool> PlaceTypeExistsAsync(int placeTypeId);
 
-    Task<int> CreateAsync(StudyPlaceFormViewModel model, string userId);
+    Task<int?> CreateAsync(StudyPlaceFormViewModel model, string userId);
 
     Task<bool> IsOwnerAsync(int id, string userId);
 

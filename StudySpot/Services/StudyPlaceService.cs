@@ -149,9 +149,17 @@ public class StudyPlaceService : IStudyPlaceService
         return await context.PlaceTypes.AnyAsync(t => t.Id == placeTypeId);
     }
 
-    public async Task<int> CreateAsync(StudyPlaceFormViewModel model, string userId)
+    // A null means that the place type no longer exists, so nothing was saved.
+    public async Task<int?> CreateAsync(StudyPlaceFormViewModel model, string userId)
     {
         ArgumentException.ThrowIfNullOrEmpty(userId);
+
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        if (!await LockPlaceTypeAsync(model.PlaceTypeId!.Value))
+        {
+            return null;
+        }
 
         var place = new StudyPlace
         {
@@ -167,6 +175,7 @@ public class StudyPlaceService : IStudyPlaceService
 
         context.StudyPlaces.Add(place);
         await context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         return place.Id;
     }
@@ -200,7 +209,13 @@ public class StudyPlaceService : IStudyPlaceService
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
 
-        // The update comes first because it locks the place: no session can be recorded there until the end.
+        // The type is always locked before a place, in the same order as when a place is added.
+        if (!await LockPlaceTypeAsync(model.PlaceTypeId!.Value))
+        {
+            return StudyPlaceChangeResult.PlaceTypeNotFound;
+        }
+
+        // Then the update, which locks the place: no session can be recorded there until the end.
         var updatedRows = await context.StudyPlaces
             .OwnedBy(userId)
             .Where(p => p.Id == model.Id)
@@ -294,5 +309,13 @@ public class StudyPlaceService : IStudyPlaceService
         await transaction.CommitAsync();
 
         return StudyPlaceChangeResult.Success;
+    }
+
+    // An update without a real change locks the type: it cannot be deleted until the place is saved.
+    private async Task<bool> LockPlaceTypeAsync(int placeTypeId)
+    {
+        return await context.PlaceTypes
+            .Where(t => t.Id == placeTypeId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.Name, t => t.Name)) > 0;
     }
 }

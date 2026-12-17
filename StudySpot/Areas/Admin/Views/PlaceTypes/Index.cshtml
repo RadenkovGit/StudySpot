@@ -1,0 +1,58 @@
+@model PagedResult<PlaceTypeListItemViewModel>
+
+@{
+    ViewData["Title"] = "Place types";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="mb-0">Place types</h1>
+    <a class="btn btn-success" asp-action="Create">Add place type</a>
+</div>
+<p class="text-muted">
+    The numbers count all study places of a type, including private ones.
+    The dashboard counts public places only.
+</p>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">
+        There are no place types yet. <a asp-action="Create">Add the first one</a>.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col" class="text-end">All study places</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var placeType in Model.Items)
+                {
+                    <tr>
+                        <th scope="row" class="fw-normal text-break">@placeType.Name</th>
+                        <td class="text-end">@placeType.PlacesCount</td>
+                        <td class="text-end">
+                            <div class="d-flex flex-column flex-sm-row justify-content-end gap-1">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@placeType.Id"
+                                   aria-label="Edit @placeType.Name">Edit</a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@placeType.Id"
+                                   aria-label="Delete @placeType.Name">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pagination" model="Model.Pagination" />
+}
+
+<div class="mt-4">
+    <a class="btn btn-outline-secondary" asp-controller="Dashboard" asp-action="Index">Back to administration</a>
+</div>

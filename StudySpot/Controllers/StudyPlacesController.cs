@@ -119,6 +119,15 @@ public class StudyPlacesController : Controller
         }
 
         var id = await studyPlaceService.CreateAsync(model, UserId);
+
+        if (id == null)
+        {
+            AddPlaceTypeError(model);
+            await LoadPlaceTypesAsync(model);
+
+            return View(model);
+        }
+
         TempData["SuccessMessage"] = "The study place was added.";
 
         return RedirectToAction(nameof(Details), new { id });
@@ -164,6 +173,14 @@ public class StudyPlacesController : Controller
         if (result == StudyPlaceChangeResult.NotFound)
         {
             return NotFound();
+        }
+
+        if (result == StudyPlaceChangeResult.PlaceTypeNotFound)
+        {
+            AddPlaceTypeError(model);
+            await LoadPlaceTypesAsync(model);
+
+            return View(model);
         }
 
         if (result is StudyPlaceChangeResult.UsedByOthers or StudyPlaceChangeResult.Reviewed)
@@ -226,9 +243,12 @@ public class StudyPlacesController : Controller
     {
         if (model.PlaceTypeId.HasValue && !await studyPlaceService.PlaceTypeExistsAsync(model.PlaceTypeId.Value))
         {
-            ModelState.AddModelError(nameof(model.PlaceTypeId), "Please select a valid place type.");
+            AddPlaceTypeError(model);
         }
     }
+
+    private void AddPlaceTypeError(StudyPlaceFormViewModel model)
+        => ModelState.AddModelError(nameof(model.PlaceTypeId), "Please select a valid place type.");
 
     private async Task LoadPlaceTypesAsync(StudyPlaceFormViewModel model)
     {

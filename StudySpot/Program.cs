@@ -85,6 +85,7 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 builder.Services.AddScoped<IAdministratorProvisioningService, AdministratorProvisioningService>();
 builder.Services.AddScoped<IFavoriteService, FavoriteService>();
+builder.Services.AddScoped<IPlaceTypeService, PlaceTypeService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IStudyGoalService, StudyGoalService>();
 builder.Services.AddScoped<IStudyPlaceService, StudyPlaceService>();

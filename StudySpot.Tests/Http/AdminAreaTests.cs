@@ -253,7 +253,8 @@ public class AdminAreaTests
         {
             Assert.That(links, Is.EquivalentTo(new[]
             {
-                "/", "/StudyPlaces", "/StudySessions", "/StudyGoals", "/Statistics", "/Favorites", "/Admin"
+                "/", "/StudyPlaces", "/StudySessions", "/StudyGoals", "/Statistics", "/Favorites", "/Admin",
+                "/Admin/PlaceTypes"
             }));
             Assert.That(forms, Is.EqualTo(new[] { "/Account/Logout" }));
             Assert.That(LinkTo(page, "/Admin"), Does.Contain("aria-current=\"page\""));

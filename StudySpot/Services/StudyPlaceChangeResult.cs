@@ -5,5 +5,6 @@ public enum StudyPlaceChangeResult
     Success,
     NotFound,
     UsedByOthers,
-    Reviewed
+    Reviewed,
+    PlaceTypeNotFound
 }

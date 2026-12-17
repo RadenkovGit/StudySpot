@@ -1,0 +1,43 @@
+@model PlaceTypeDeleteViewModel
+
+@{
+    ViewData["Title"] = "Delete place type";
+}
+
+<h1 class="mb-4">Delete place type</h1>
+
+@if (Model.PlacesCount > 0)
+{
+    <div class="alert alert-warning">
+        This type cannot be deleted because study places still use it. Private places are counted too.
+    </div>
+}
+@if (Model.IsLastType)
+{
+    <div class="alert alert-warning">
+        This type cannot be deleted because it is the only one. A study place cannot be added without a type.
+    </div>
+}
+@if (Model.CanDelete)
+{
+    <div class="alert alert-danger">
+        <p class="mb-1">Are you sure you want to delete this place type?</p>
+        <div>This action cannot be undone.</div>
+    </div>
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Name</dt>
+    <dd class="col-sm-9 text-break">@Model.Name</dd>
+
+    <dt class="col-sm-3">All study places</dt>
+    <dd class="col-sm-9">@Model.PlacesCount</dd>
+</dl>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2">
+    @if (Model.CanDelete)
+    {
+        <button type="submit" class="btn btn-danger">Delete</button>
+    }
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to place types</a>
+</form>

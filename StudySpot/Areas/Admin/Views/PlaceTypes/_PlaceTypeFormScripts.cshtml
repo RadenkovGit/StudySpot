@@ -1,0 +1,10 @@
+<partial name="_ValidationScriptsPartial" />
+<script>
+    // The server trims the name before checking it, so the browser has to do the same.
+    // The maxlength attribute counts the surrounding spaces and silently cuts the end of the name.
+    $(function () {
+        $('#Name')
+            .removeAttr('maxlength')
+            .rules('add', { normalizer: value => value.trim() });
+    });
+</script>

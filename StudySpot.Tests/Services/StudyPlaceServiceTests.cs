@@ -283,11 +283,11 @@ public class StudyPlaceServiceTests
     }
 
     [Test]
-    public async Task CreateAsync_WithUnknownPlaceType_IsRejectedByTheDatabase()
+    public async Task CreateAsync_WithUnknownPlaceType_SavesNothing()
     {
         var model = new StudyPlaceFormViewModel { Name = "Atrium", Location = "Main Street 1", PlaceTypeId = 999 };
 
-        Assert.That(async () => await service.CreateAsync(model, UserA), Throws.TypeOf<DbUpdateException>());
+        Assert.That(await service.CreateAsync(model, UserA), Is.Null);
 
         await using var verification = database.CreateContext();
         Assert.That(await verification.StudyPlaces.AnyAsync(), Is.False);
