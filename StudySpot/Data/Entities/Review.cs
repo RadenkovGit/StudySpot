@@ -24,4 +24,6 @@ public class Review
     public DateTime CreatedOnUtc { get; set; }
 
     public DateTime? ModifiedOnUtc { get; set; }
+
+    public ICollection<ReviewReport> Reports { get; set; } = new List<ReviewReport>();
 }

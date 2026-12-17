@@ -12,5 +12,7 @@ public class ApplicationUser : IdentityUser
 
     public ICollection<Review> Reviews { get; set; } = new List<Review>();
 
+    public ICollection<ReviewReport> ReviewReports { get; set; } = new List<ReviewReport>();
+
     public ICollection<StudyGoal> StudyGoals { get; set; } = new List<StudyGoal>();
 }

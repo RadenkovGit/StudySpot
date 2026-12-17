@@ -31,11 +31,13 @@ public class ReviewService : IReviewService
             .Take(pagination.PageSize)
             .Select(r => new ReviewListItemViewModel
             {
+                Id = r.Id,
                 Rating = r.Rating,
                 Comment = r.Comment,
                 CreatedOnUtc = r.CreatedOnUtc,
                 ModifiedOnUtc = r.ModifiedOnUtc,
-                IsOwn = r.UserId == userId
+                IsOwn = r.UserId == userId,
+                IsReported = r.Reports.Any(report => report.ReporterId == userId)
             })
             .ToListAsync();
 

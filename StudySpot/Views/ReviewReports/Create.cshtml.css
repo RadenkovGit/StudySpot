@@ -1,0 +1,7 @@
+/* Keeps the room of a message when there is none. jQuery Validation removes it as soon as the field
+   loses the focus, and the button below would move away from the pointer before the click ends. */
+.field-message {
+    display: flow-root;
+    /* The top margin and the line of .field-validation-error in site.css. */
+    min-height: calc(0.25rem + 1.3125em);
+}

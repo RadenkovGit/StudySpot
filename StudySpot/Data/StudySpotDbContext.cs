@@ -24,6 +24,8 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<StudyGoal> StudyGoals { get; set; } = null!;
 
+    public DbSet<ReviewReport> ReviewReports { get; set; } = null!;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -108,6 +110,29 @@ public class StudySpotDbContext : IdentityDbContext<ApplicationUser>
 
                 t.HasCheckConstraint("CK_Reviews_Comment", commentLengthCheck);
             });
+        });
+
+        builder.Entity<ReviewReport>(entity =>
+        {
+            // One pending report of a user for each review.
+            entity.HasIndex(r => new { r.ReporterId, r.ReviewId })
+                .IsUnique();
+
+            // A report is only a request about its review, so it goes away together with the review or the reporter.
+            entity.HasOne(r => r.Review)
+                .WithMany(r => r.Reports)
+                .HasForeignKey(r => r.ReviewId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Reviews are never deleted together with their author, so this is no second cascade path.
+            entity.HasOne(r => r.Reporter)
+                .WithMany(u => u.ReviewReports)
+                .HasForeignKey(r => r.ReporterId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.ToTable(t => t.HasCheckConstraint(
+                "CK_ReviewReports_Reason",
+                $"[Reason] BETWEEN {(int)Enum.GetValues<ReviewReportReason>().Min()} AND {(int)Enum.GetValues<ReviewReportReason>().Max()}"));
         });
 
         // Both forms count the days since Monday 1 January 1900, whatever the language settings of the server.

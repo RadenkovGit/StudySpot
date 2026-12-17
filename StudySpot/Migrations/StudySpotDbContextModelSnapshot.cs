@@ -335,6 +335,44 @@ namespace StudySpot.Migrations
                         });
                 });
 
+            modelBuilder.Entity("StudySpot.Data.Entities.ReviewReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReporterId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("ReviewId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewId");
+
+                    b.HasIndex("ReporterId", "ReviewId")
+                        .IsUnique();
+
+                    b.ToTable("ReviewReports", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReviewReports_Reason", "[Reason] BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("StudySpot.Data.Entities.StudyGoal", b =>
                 {
                     b.Property<int>("Id")
@@ -582,6 +620,25 @@ namespace StudySpot.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("StudySpot.Data.Entities.ReviewReport", b =>
+                {
+                    b.HasOne("StudySpot.Data.Entities.ApplicationUser", "Reporter")
+                        .WithMany("ReviewReports")
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StudySpot.Data.Entities.Review", "Review")
+                        .WithMany("Reports")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reporter");
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("StudySpot.Data.Entities.StudyGoal", b =>
                 {
                     b.HasOne("StudySpot.Data.Entities.ApplicationUser", "User")
@@ -633,6 +690,8 @@ namespace StudySpot.Migrations
                 {
                     b.Navigation("Favorites");
 
+                    b.Navigation("ReviewReports");
+
                     b.Navigation("Reviews");
 
                     b.Navigation("StudyGoals");
@@ -645,6 +704,11 @@ namespace StudySpot.Migrations
             modelBuilder.Entity("StudySpot.Data.Entities.PlaceType", b =>
                 {
                     b.Navigation("StudyPlaces");
+                });
+
+            modelBuilder.Entity("StudySpot.Data.Entities.Review", b =>
+                {
+                    b.Navigation("Reports");
                 });
 
             modelBuilder.Entity("StudySpot.Data.Entities.StudyPlace", b =>

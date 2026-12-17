@@ -32,6 +32,8 @@
     }
     else
     {
+        var returnPage = Model.Pagination.CurrentPage > 1 ? Model.Pagination.CurrentPage.ToString(CultureInfo.InvariantCulture) : null;
+
         <ul class="list-group">
             @foreach (var review in Model.Items)
             {
@@ -53,6 +55,19 @@
                         </small>
                     </div>
                     <div class="mt-1 text-break multiline-text">@review.Comment</div>
+                    @if (User.Identity?.IsAuthenticated == true && !review.IsOwn)
+                    {
+                        <div class="small text-end mt-1">
+                            @if (review.IsReported)
+                            {
+                                <span class="text-muted">Reported</span>
+                            }
+                            else
+                            {
+                                <a class="link-secondary" asp-controller="ReviewReports" asp-action="Create" asp-route-id="@review.Id" asp-route-page="@returnPage">Report<span class="visually-hidden"> this review</span></a>
+                            }
+                        </div>
+                    }
                 </li>
             }
         </ul>
