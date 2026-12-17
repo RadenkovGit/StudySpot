@@ -505,12 +505,10 @@ public class AccountTests
     [Test]
     public async Task UserWithoutTheRole_IsSentToTheAccessDeniedPage()
     {
-        using var host = WithServices(s => s.AddControllers().AddApplicationPart(typeof(AdministratorOnlyController).Assembly));
-        using var hostClient = CreateClient(host);
-        using var register = await RegisterAsync(hostClient, Email);
+        using var register = await RegisterAsync(client, Email);
 
-        using var response = await hostClient.GetAsync("/AdministratorOnly");
-        using var target = await hostClient.GetAsync(response.Headers.Location);
+        using var response = await client.GetAsync("/Admin");
+        using var target = await client.GetAsync(response.Headers.Location);
 
         using (Assert.EnterMultipleScope())
         {

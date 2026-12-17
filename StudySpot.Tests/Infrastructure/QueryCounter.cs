@@ -8,13 +8,16 @@ public sealed class QueryCounter : DbCommandInterceptor
 {
     public List<string> Commands { get; } = new();
 
+    // For code that reads the accounts itself, outside of a request.
+    public bool IncludesIdentityTables { get; init; }
+
     public int Count => Commands.Count;
 
     public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
         DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
         CancellationToken cancellationToken = default)
     {
-        if (!command.CommandText.Contains("\"AspNet", StringComparison.Ordinal))
+        if (IncludesIdentityTables || !command.CommandText.Contains("\"AspNet", StringComparison.Ordinal))
         {
             Commands.Add(command.CommandText);
         }

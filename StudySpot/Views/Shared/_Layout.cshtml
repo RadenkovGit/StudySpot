@@ -7,6 +7,8 @@
     var isGoals = controllerName == "StudyGoals";
     var isFavorites = controllerName == "Favorites";
     var isStatistics = controllerName == "Statistics";
+    // The route value is written as in the address, which may be in lower case.
+    var isAdmin = string.Equals(ViewContext.RouteData.Values["area"]?.ToString(), "Admin", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -49,6 +51,13 @@
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-dark @(isFavorites ? "active" : null)" aria-current="@(isFavorites ? "page" : null)" asp-area="" asp-controller="Favorites" asp-action="Index">Favorites</a>
+                            </li>
+                        }
+                        @* Only hides the link. The area itself checks the role. *@
+                        @if (User.IsInRole(RoleConstants.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark @(isAdmin ? "active" : null)" aria-current="@(isAdmin ? "page" : null)" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Admin</a>
                             </li>
                         }
                     </ul>

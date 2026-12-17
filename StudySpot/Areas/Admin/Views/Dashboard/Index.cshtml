@@ -1,0 +1,59 @@
+@model AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Administration";
+    var totals = new[]
+    {
+        ("Registered users", Model.UsersCount),
+        ("Public study places", Model.PublicPlacesCount),
+        ("Private study places", Model.PrivatePlacesCount),
+        ("Study sessions", Model.SessionsCount),
+        ("Reviews", Model.ReviewsCount),
+        ("Favorites", Model.FavoritesCount),
+        ("Study goals", Model.StudyGoalsCount),
+        ("Study place types", Model.PlaceTypesCount)
+    };
+}
+
+<h1 class="mb-1">Administration</h1>
+<p class="text-muted">Totals for the whole application. No personal records are shown.</p>
+
+<div class="row g-4">
+    <section class="col-md-6 col-lg-5" aria-labelledby="totals">
+        <h2 id="totals" class="h5">Totals</h2>
+        <table class="table">
+            <tbody>
+                @foreach (var (label, count) in totals)
+                {
+                    <tr>
+                        <th scope="row" class="fw-normal">@label</th>
+                        <td class="text-end fw-semibold">@count</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="col-md-6 col-lg-5" aria-labelledby="placeTypes">
+        <h2 id="placeTypes" class="h5">Public places by type</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Type</th>
+                    <th scope="col" class="text-end">Public places</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var placeType in Model.PlaceTypes)
+                {
+                    <tr>
+                        <th scope="row" class="fw-normal text-break">@placeType.Name</th>
+                        <td class="text-end">@placeType.PublicPlacesCount</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<a class="btn btn-outline-secondary" asp-area="" asp-controller="Home" asp-action="Index">Back to home</a>
