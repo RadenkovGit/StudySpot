@@ -1,0 +1,56 @@
+@model PagedResult<ReportedReviewListItemViewModel>
+
+@{
+    ViewData["Title"] = "Review reports";
+    var listPage = Model.Pagination.CurrentPage > 1 ? Model.Pagination.CurrentPage : (int?)null;
+}
+
+<h1 class="mb-1">Review reports</h1>
+<p class="text-muted">
+    @Model.Pagination.TotalItems @(Model.Pagination.TotalItems == 1 ? "review has" : "reviews have") pending reports.
+    The review that was reported most recently comes first.
+</p>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info">There are no reported reviews to check.</div>
+}
+else
+{
+    <div class="table-responsive position-relative">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Study place</th>
+                    <th scope="col">Rating</th>
+                    <th scope="col">Comment</th>
+                    <th scope="col" class="text-end">Reports</th>
+                    <th scope="col">Latest report</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var review in Model.Items)
+                {
+                    <tr>
+                        <th scope="row" class="fw-normal text-break">@review.PlaceName</th>
+                        <td class="text-nowrap">@review.Rating / @ValidationConstants.ReviewMaxRating</td>
+                        <td class="text-break">@review.CommentPreview</td>
+                        <td class="text-end">@review.ReportsCount</td>
+                        <td class="text-nowrap">@review.LatestReportOnUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@review.Id" asp-route-listPage="@listPage"
+                               aria-label="Inspect the review of @review.PlaceName">Inspect</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <partial name="_Pagination" model="Model.Pagination" />
+}
+
+<div class="mt-4">
+    <a class="btn btn-outline-secondary" asp-controller="Dashboard" asp-action="Index">Back to administration</a>
+</div>

@@ -1,0 +1,26 @@
+@model ReportedReviewViewModel
+
+<dl class="row">
+    <dt class="col-sm-3">Study place</dt>
+    <dd class="col-sm-9 text-break">
+        <a asp-area="" asp-controller="StudyPlaces" asp-action="Details" asp-route-id="@Model.StudyPlaceId" asp-fragment="reviews">@Model.PlaceName</a>
+    </dd>
+
+    <dt class="col-sm-3">Rating</dt>
+    <dd class="col-sm-9">@Model.Rating / @ValidationConstants.ReviewMaxRating</dd>
+
+    <dt class="col-sm-3">Comment</dt>
+    <dd class="col-sm-9 text-break multiline-text">@Model.Comment</dd>
+
+    <dt class="col-sm-3">Written</dt>
+    <dd class="col-sm-9">@Model.CreatedOnUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</dd>
+
+    @if (Model.ModifiedOnUtc != null)
+    {
+        <dt class="col-sm-3">Last edited</dt>
+        <dd class="col-sm-9">@Model.ModifiedOnUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</dd>
+    }
+
+    <dt class="col-sm-3">Pending reports</dt>
+    <dd class="col-sm-9">@Model.ReportsCount</dd>
+</dl>

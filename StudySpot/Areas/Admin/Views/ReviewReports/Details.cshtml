@@ -1,0 +1,58 @@
+@model ReportedReviewDetailsViewModel
+
+@{
+    ViewData["Title"] = "Reported review";
+    var review = Model.Review;
+}
+
+<h1 class="mb-3">Reported review</h1>
+
+<partial name="_ReviewSummary" model="review" />
+
+<h2 class="h5 mt-4">Reports</h2>
+
+@if (Model.HasReportsBeforeEdit)
+{
+    <div class="alert alert-warning">
+        The review was edited after some of these reports were made. Those reports are marked,
+        because they may be about the earlier text.
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th scope="col">Reason</th>
+                <th scope="col">Details</th>
+                <th scope="col">Reported</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var report in Model.Reports.Items)
+            {
+                <tr>
+                    <th scope="row" class="fw-normal">@Html.DisplayFor(_ => report.Reason)</th>
+                    <td class="text-break multiline-text">@report.Details</td>
+                    <td>
+                        <span class="text-nowrap">@report.CreatedOnUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</span>
+                        @if (review.ModifiedOnUtc > report.CreatedOnUtc)
+                        {
+                            <span class="badge text-bg-warning ms-1">Before the edit</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pagination" model="Model.Reports.Pagination" />
+
+<div class="d-flex flex-wrap gap-2 mt-4">
+    <a class="btn btn-primary" asp-action="Dismiss" asp-route-id="@review.Id" asp-route-listPage="@review.ListPage"
+       asp-route-SeenReportsCount="@review.ReportsCount" asp-route-SeenLastReportId="@review.LastReportId" asp-route-SeenModifiedTicks="@review.ModifiedTicks">Dismiss reports</a>
+    <a class="btn btn-danger" asp-action="Delete" asp-route-id="@review.Id" asp-route-listPage="@review.ListPage"
+       asp-route-SeenReportsCount="@review.ReportsCount" asp-route-SeenLastReportId="@review.LastReportId" asp-route-SeenModifiedTicks="@review.ModifiedTicks">Delete review</a>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-page="@review.ListPage">Back to reported reviews</a>
+</div>

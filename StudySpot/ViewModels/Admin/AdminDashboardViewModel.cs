@@ -12,6 +12,9 @@ public class AdminDashboardViewModel
 
     public int ReviewsCount { get; set; }
 
+    // Reviews, not reports: a review that many users reported is counted once.
+    public int ReportedReviewsCount { get; set; }
+
     public int FavoritesCount { get; set; }
 
     public int StudyGoalsCount { get; set; }

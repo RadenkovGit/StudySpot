@@ -39,6 +39,7 @@ public class AdminDashboardServiceTests
             Assert.That(model.PrivatePlacesCount, Is.Zero);
             Assert.That(model.SessionsCount, Is.Zero);
             Assert.That(model.ReviewsCount, Is.Zero);
+            Assert.That(model.ReportedReviewsCount, Is.Zero);
             Assert.That(model.FavoritesCount, Is.Zero);
             Assert.That(model.StudyGoalsCount, Is.Zero);
             Assert.That(model.PlaceTypesCount, Is.Zero);
@@ -121,6 +122,23 @@ public class AdminDashboardServiceTests
     }
 
     [Test]
+    public async Task GetAsync_CountsTheReviewsWithReportsOnce_AndLeavesOutThoseOfPrivatePlaces()
+    {
+        var publicPlace = database.AddPlace("Public", ownerId: UserA, isPublic: true);
+        var privatePlace = database.AddPlace("Private", ownerId: UserA, isPublic: false);
+        var reviewed = new Review { StudyPlaceId = publicPlace.Id, UserId = UserB, Rating = 4, Comment = "Good place to study.", CreatedOnUtc = Day.ToDateTime(TimeOnly.MinValue) };
+        var hidden = new Review { StudyPlaceId = privatePlace.Id, UserId = UserB, Rating = 2, Comment = "Odd place to study.", CreatedOnUtc = Day.ToDateTime(TimeOnly.MinValue) };
+        AddRecords(reviewed, hidden);
+        AddRecords(
+            new ReviewReport { ReviewId = reviewed.Id, ReporterId = UserA, Reason = ReviewReportReason.Spam, CreatedOnUtc = Day.ToDateTime(TimeOnly.MinValue) },
+            new ReviewReport { ReviewId = hidden.Id, ReporterId = UserA, Reason = ReviewReportReason.Spam, CreatedOnUtc = Day.ToDateTime(TimeOnly.MinValue) });
+
+        var model = await GetAsync();
+
+        Assert.That(model.ReportedReviewsCount, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task GetAsync_UsesTheSameQueriesForAnyAmountOfData()
     {
         var queries = new QueryCounter { IncludesIdentityTables = true };
@@ -140,8 +158,8 @@ public class AdminDashboardServiceTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(model.PublicPlacesCount, Is.EqualTo(30));
-            // One for the types with their public places and one for each of the other six totals.
-            Assert.That(queriesWithoutData, Is.EqualTo(7));
+            // One for the types with their public places and one for each of the other seven totals.
+            Assert.That(queriesWithoutData, Is.EqualTo(8));
             Assert.That(queries.Count, Is.EqualTo(queriesWithoutData));
             Assert.That(queries.Commands, Has.All.Contain("COUNT("));
         }

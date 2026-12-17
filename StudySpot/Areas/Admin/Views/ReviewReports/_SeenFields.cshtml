@@ -1,0 +1,6 @@
+@model ReportedReviewViewModel
+
+@* What the administrator has seen. The service refuses the change if it is not the same any more. *@
+<input type="hidden" name="SeenReportsCount" value="@Model.ReportsCount" />
+<input type="hidden" name="SeenLastReportId" value="@Model.LastReportId" />
+<input type="hidden" name="SeenModifiedTicks" value="@Model.ModifiedTicks" />

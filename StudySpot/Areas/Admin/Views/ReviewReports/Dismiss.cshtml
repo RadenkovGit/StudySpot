@@ -1,0 +1,20 @@
+@model ReportedReviewViewModel
+
+@{
+    ViewData["Title"] = "Dismiss reports";
+}
+
+<h1 class="mb-4">Dismiss reports</h1>
+
+<div class="alert alert-warning">
+    <p class="mb-1">Dismiss all @Model.ReportsCount pending @(Model.ReportsCount == 1 ? "report" : "reports") of this review?</p>
+    <div>The review stays visible and its rating does not change. Only the reports are removed. Users can report the review again later.</div>
+</div>
+
+<partial name="_ReviewSummary" model="Model" />
+
+<form asp-action="Dismiss" asp-route-id="@Model.Id" asp-route-listPage="@Model.ListPage" method="post" class="d-flex flex-wrap gap-2">
+    <partial name="_SeenFields" model="Model" />
+    <button type="submit" class="btn btn-primary">Dismiss reports</button>
+    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id" asp-route-listPage="@Model.ListPage">Cancel</a>
+</form>

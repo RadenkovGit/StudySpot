@@ -31,6 +31,11 @@ public class AdminDashboardService : IAdminDashboardService
             PrivatePlacesCount = await context.StudyPlaces.CountAsync(p => !p.IsPublic),
             SessionsCount = await context.StudySessions.CountAsync(),
             ReviewsCount = await context.Reviews.CountAsync(),
+            ReportedReviewsCount = await context.ReviewReports
+                .Where(r => r.Review.StudyPlace.IsPublic)
+                .Select(r => r.ReviewId)
+                .Distinct()
+                .CountAsync(),
             FavoritesCount = await context.Favorites.CountAsync(),
             StudyGoalsCount = await context.StudyGoals.CountAsync(),
             PlaceTypes = placeTypes
