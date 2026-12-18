@@ -4,6 +4,8 @@
 
 StudySpot is an ASP.NET Core MVC web application for finding good places to study and keeping track of the time spent studying in them.
 
+**Live Demo: [http://studyspot.flyasp.net](http://studyspot.flyasp.net)**
+
 ## Table of contents
 
 - [Overview](#overview)
@@ -558,7 +560,11 @@ A newer run for the same branch cancels the older one. The `code-coverage` artif
 
 ## Deployment
 
-**StudySpot is not currently deployed to a public server.** It is run locally as described above. The steps below describe what hosting it requires.
+StudySpot is hosted on MonsterASP.NET at [http://studyspot.flyasp.net](http://studyspot.flyasp.net) and uses a remote Microsoft SQL Server database with the EF Core migrations applied.
+
+**The hosted demonstration currently uses HTTP, so traffic is not encrypted. It is intended for educational evaluation.** So far, only successful application startup and homepage accessibility have been confirmed; the other functionality has not been fully tested in production.
+
+The steps below describe what hosting the application requires.
 
 ### 1. Publish
 
@@ -606,7 +612,6 @@ This example listens on plain HTTP, which is suitable only behind an HTTPS endpo
 
 ## Known limitations
 
-- The application is not publicly deployed.
 - There is no email confirmation, password reset, password change, account deletion, two-factor authentication or external sign-in.
 - The admin area has no user management. Further administrators cannot be appointed in the application.
 - Registration reports that an email address is already in use, so it reveals whether an account exists. Only sign-in is rate limited, not registration.
